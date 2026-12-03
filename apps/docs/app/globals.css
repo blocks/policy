@@ -118,6 +118,27 @@ code {
   font-size: 0.9em;
 }
 
+/* Markdown tables. A table wider than the column scrolls on its own, as code does. */
+.docs-article table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+
+.docs-article th,
+.docs-article td {
+  text-align: left;
+  vertical-align: top;
+  padding: 0.5rem 0.75rem 0.5rem 0;
+  border-bottom: 1px solid color-mix(in srgb, CanvasText 12%, transparent);
+}
+
+.docs-article th {
+  font-weight: 600;
+}
+
 [data-heading-anchor] {
   color: inherit;
   text-decoration: none;
