@@ -148,12 +148,74 @@ describe('inherited names never allow', () => {
     expect(can(new OwnUndefined(author, null), shifting('hasOwnProperty') as never)).toBe(false)
   })
 
+  test('a policy class that redefines one of them is still denied', () => {
+    class Redefining extends Policy<null> {
+      override toString() {
+        return true as unknown as string
+      }
+      override valueOf() {
+        return true
+      }
+      override hasOwnProperty() {
+        return true
+      }
+    }
+    const names = Object.getOwnPropertyNames(Object.prototype).filter((name) => name !== 'constructor')
+    for (const name of names) {
+      if (name === 'toString' || name === 'valueOf' || name === 'hasOwnProperty') continue
+      Object.defineProperty(Redefining.prototype, name, { value: () => true, configurable: true, writable: true })
+    }
+    const redefining = new Redefining(author, null)
+    for (const name of names) {
+      expect((redefining as unknown as Record<string, () => unknown>)[name]?.()).toBe(true)
+      expect(can(redefining, name as never)).toBe(false)
+      expect(() => authorize(redefining, name as never)).toThrow(NotAuthorizedError)
+    }
+    expect(can(redefining, 'constructor' as never)).toBe(false)
+  })
+
   test('the same holds for a plain object policy', () => {
     const plain = { allowed: () => true }
     expect(can(plain, 'allowed')).toBe(true)
     for (const action of named) {
       expect(can(plain, action as 'allowed')).toBe(false)
     }
+  })
+})
+
+describe('inherited actions', () => {
+  class BasePolicy extends Policy<Post> {
+    view() {
+      return true
+    }
+    update() {
+      return this.user.isOwner(this.resource.authorId)
+    }
+  }
+  class ChildPolicy extends BasePolicy {
+    archive() {
+      return this.user.hasRole('admin')
+    }
+  }
+  class GrandchildPolicy extends ChildPolicy {
+    override update() {
+      return false
+    }
+  }
+
+  test('an action defined on a parent policy class works with can and authorize', () => {
+    expect(can(new ChildPolicy(author, post), 'view')).toBe(true)
+    expect(can(new ChildPolicy(author, post), 'update')).toBe(true)
+    expect(can(new ChildPolicy(admin, post), 'update')).toBe(false)
+    expect(can(new GrandchildPolicy(author, post), 'view')).toBe(true)
+    expect(can(new GrandchildPolicy(admin, post), 'archive')).toBe(true)
+    expect(authorize(new GrandchildPolicy(author, post), 'view')).toBeUndefined()
+    expect(() => authorize(new ChildPolicy(admin, post), 'update')).toThrow(NotAuthorizedError)
+  })
+
+  test('an override in a subclass wins', () => {
+    expect(can(new GrandchildPolicy(author, post), 'update')).toBe(false)
+    expect(() => authorize(new GrandchildPolicy(author, post), 'update')).toThrow('GrandchildPolicy does not allow update')
   })
 })
 
@@ -207,8 +269,8 @@ describe('NotAuthorizedError', () => {
     const error = denial()
     expect(error.policy).toBe('PostPolicy')
     expect(error.action).toBe('destroy')
-    expect(error.message).toContain('PostPolicy')
-    expect(error.message).toContain('destroy')
+    expect(error.message).toBe('PostPolicy does not allow destroy')
+    expect(new NotAuthorizedError('InvoicePolicy', 'refund').message).toBe('InvoicePolicy does not allow refund')
   })
 
   test('never carries the user or the resource', () => {

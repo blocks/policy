@@ -145,6 +145,16 @@ can(new LessonPolicy(teacher, { schoolId: 's1' }), 'edit')
 // @ts-expect-error the base CurrentUser lacks the app's fields
 new LessonPolicy(user, { schoolId: 's1' })
 
+// Actions defined on a parent policy class are actions of the subclass.
+class ArchivablePostPolicy extends PostPolicy {
+  archiveNow() {
+    return this.user.hasRole('admin')
+  }
+}
+assertType<Equal<ActionOf<ArchivablePostPolicy>, 'update' | 'destroy' | 'publish' | 'preview' | 'archiveNow'>>(true)
+can(new ArchivablePostPolicy(user, { authorId: 'u1' }), 'update')
+authorize(new ArchivablePostPolicy(user, { authorId: 'u1' }), 'archiveNow')
+
 // TUser is unconstrained: an app passes its own actor type.
 interface Actor {
   user: { id: string }
