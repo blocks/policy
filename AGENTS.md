@@ -1,6 +1,6 @@
 # Blocks Policy
 
-This repository builds `@blocks/policy`, a tiny, dependency-free authorization library (one class per resource, one method per action, every method returns a boolean), and the Next.js docs site that documents it. `PLAN.md` is the build plan and spec; `SOURCES.md` records what was ported from where.
+This repository builds `@blocks/policy`, a tiny, dependency-free authorization library (one class per resource, one method per action, every method returns a boolean), and the Next.js docs site that documents it.
 
 ## Commands
 
@@ -32,7 +32,7 @@ Run `bun run verify` on the final SHA before calling a milestone done.
 | `can`, `authorize` | functions |
 | `ActionOf`, `CurrentUserData` | types |
 
-- Nothing else is exported. Adding an export, an option or a behavior is a spec change in `PLAN.md` section 2 first.
+- Nothing else is exported. Adding an export, an option or a behavior is the owner's decision, not a detail of a change.
 - No `dependencies`, no `peerDependencies`, no install scripts, no `engines`. `devDependencies` are `typescript` and `@types/bun` only.
 - No globals, no registry, no side effects on import (`"sideEffects": false`).
 - The source is one file, `src/index.ts`, built with `lib: ["es2022"]` and `types: []` so nothing from DOM, Node or Bun can leak in. It stays within TypeScript's erasable syntax: no enums, no parameter properties, no namespaces.
@@ -68,4 +68,4 @@ This is logic, not UI, so the rule differs from the design system: `bun test` fo
 
 ## Shipping loop
 
-`PLAN.md` section 6 was the initial build, one agent per row. For later work, commit locally in small, plainly described commits and push nothing unless the owner asks: no remote, no `npm publish`, no deploy. Run `bun run verify` before calling work done. Keep `README.md` at the root to one line.
+Commit locally in small, plainly described commits and push nothing unless the owner asks: no remote, no `npm publish`, no deploy. Run `bun run verify` before calling work done. Keep `README.md` at the root to one line.
