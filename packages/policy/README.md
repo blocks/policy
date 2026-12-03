@@ -7,8 +7,16 @@ The package has no dependencies and no side effects on import. It is plain ES202
 ## Install
 
 ```sh
+bun add @blocks/policy
+```
+
+Or with npm:
+
+```sh
 npm install @blocks/policy
 ```
+
+The declarations need TypeScript 5.4 or newer.
 
 ## Quickstart
 
