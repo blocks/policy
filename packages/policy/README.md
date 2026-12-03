@@ -90,9 +90,9 @@ A policy that needs an app-specific user extends once and the rest of the app ex
 ```ts
 abstract class AppPolicy<TResource> extends Policy<TResource, AppUser> {}
 
-class LessonPolicy extends AppPolicy<Lesson> {
+class ProjectPolicy extends AppPolicy<Project> {
   edit() {
-    return this.user.schoolId === this.resource.schoolId && this.user.hasRole('teacher')
+    return this.user.teamId === this.resource.teamId && this.user.hasRole('editor', 'admin')
   }
 }
 ```
@@ -123,19 +123,19 @@ With the default type parameters any role and flag name is accepted. The constru
 ```ts
 import { CurrentUser, type CurrentUserData } from '@blocks/policy'
 
-type Role = 'teacher' | 'school_admin'
-type Flag = 'unified-import-alpha'
+type Role = 'viewer' | 'editor' | 'admin'
+type Flag = 'bulk-export'
 
 class AppUser extends CurrentUser<Role, Flag> {
-  readonly schoolId: string
-  constructor(data: CurrentUserData<Role, Flag> & { schoolId: string }) {
+  readonly teamId: string
+  constructor(data: CurrentUserData<Role, Flag> & { teamId: string }) {
     super(data)
-    this.schoolId = data.schoolId
+    this.teamId = data.teamId
   }
 }
 ```
 
-Now `user.hasRole('techer')` and `user.hasFlag('unified-import-beta')` are compile errors. A subclass keeps `hasRole`, `isOwner` and `hasFlag`, and its instances are still accepted by policies declared with the default user.
+Now `user.hasRole('edtior')` and `user.hasFlag('bulk-exports')` are compile errors. A subclass keeps `hasRole`, `isOwner` and `hasFlag`, and its instances are still accepted by policies declared with the default user.
 
 ### `CurrentUserData<TRole extends string = string, TFlag extends string = string>`
 
