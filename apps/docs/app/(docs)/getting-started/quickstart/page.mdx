@@ -1,11 +1,11 @@
 export const metadata = {
   title: 'Quickstart',
-  description: 'Install @blocks/policy, write a policy for a resource, and ask it before you render and again on the server.',
+  description: 'Install @blocks/policy, write a policy for a resource, call it when you render and on the server, and test it.',
 }
 
 # Quickstart
 
-`@blocks/policy` puts authorization in plain classes: one class per resource, one method per action, and every method returns a boolean.
+`@blocks/policy` puts authorization in plain classes: one class per resource, one method per action, and every method returns a boolean. This page installs it, writes one policy, calls it in the two places that need it, and tests it.
 
 ## Install
 
@@ -13,10 +13,47 @@ export const metadata = {
 bun add @blocks/policy
 ```
 
-The package has no dependencies and runs in Node, Bun, browsers and edge runtimes.
+Or with npm:
 
-## Write a policy and call it
+```sh
+npm install @blocks/policy
+```
 
-Extend `Policy` with the resource’s type. The base class keeps the user and the resource as `this.user` and `this.resource`, and each method you add is an action. Call a method for a boolean when you render, and call `authorize` on the server, where it throws `NotAuthorizedError` unless the action allows.
+The package has no dependencies. It is plain ES2022 JavaScript with type declarations, and runs in Node, Bun, browsers and edge runtimes. The declarations need TypeScript 5.4 or newer.
+
+## Write a policy
+
+A policy is a class that extends `Policy` with the type of the resource it guards. The base class takes the user and the resource in its constructor and keeps them as `this.user` and `this.resource`. Each public method you add is an action, and returns `true` to allow it or `false` to deny it.
 
 <Example src="quickstart/post-policy.ts" title="A policy for posts" />
+
+`PostPolicy` has two actions. `update` allows the post's author, using `isOwner` to compare the user's id with the post's `authorId`. `destroy` allows an admin, using `hasRole`.
+
+The user is a `CurrentUser`: an id, one role, and any feature flags you have already resolved. Build it from what your session or auth provider already knows. You do not need a database call to make one.
+
+## Call it
+
+There are two places to ask a policy, and the example has one of each.
+
+- **When you render**, call the action for a boolean. `showEditButton` returns `policy.update()`, and the page shows the Edit button only when it is `true`.
+- **On the server**, before doing the work, call `authorize(policy, 'destroy')`. It returns nothing when the action allows and throws `NotAuthorizedError` when it does not, so `deletePost` never reaches the delete for anyone but an admin.
+
+`authorize` takes the action's name as a string, and TypeScript only accepts the names of the policy's actions: `authorize(policy, 'destory')` does not compile.
+
+Hiding a button is for the person using the page. The server check is the one that protects the data, so make it on every request that changes something. [Enforcing](/guides/enforcing) shows how to turn `NotAuthorizedError` into a 403.
+
+## Test it
+
+A policy is a class with a constructor. To test it, construct it with a user and a resource and assert on the result. There is nothing to mock and no server to start.
+
+<Example src="quickstart/post-policy.test.ts" title="Testing the policy" />
+
+Run it with `bun test`. The same file runs under Vitest with its first line importing from `vitest` instead of `bun:test`. [Testing](/guides/testing) shows a table of cases for a larger policy.
+
+## Next
+
+- [Writing policies](/guides/writing-policies): how to shape a policy as it grows.
+- [The current user](/guides/current-user): typed role and flag names, extra fields, or your own user type.
+- [API](/reference/api): every export, with its edge cases.
+
+`@blocks/policy` follows [Pundit](https://github.com/varvet/pundit), the Ruby library, and [pundit.js](https://github.com/pundit-community/pundit.js): a policy class per resource and a method per action.
