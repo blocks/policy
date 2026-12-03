@@ -1,0 +1,11 @@
+{
+  "name": "bun-consumer-fixture",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "bun test"
+  },
+  "dependencies": {
+    "@blocks/policy": "file:../blocks-policy.tgz"
+  }
+}
