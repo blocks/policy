@@ -52,8 +52,10 @@ export type ActionOf<TPolicy> = {
 
 /** Whether the policy allows the action. Only a method that returns exactly `true` allows. */
 export function can<TPolicy extends object>(policy: TPolicy, action: ActionOf<TPolicy>): boolean {
-  // Names every object inherits (constructor, toString, __proto__, ...) are never actions.
-  if (action in Object.prototype) return false
+  // Only a string names an action, and never a name every object inherits
+  // (constructor, toString, __proto__, ...). Checking the type first also
+  // means the key is the same string when it is checked and when it is read.
+  if (typeof action !== 'string' || action in Object.prototype) return false
   const method: unknown = (policy as Record<string, unknown>)[action]
   return typeof method === 'function' && method.call(policy) === true
 }
@@ -61,7 +63,7 @@ export function can<TPolicy extends object>(policy: TPolicy, action: ActionOf<TP
 /** Throws NotAuthorizedError unless `can(policy, action)`. */
 export function authorize<TPolicy extends object>(policy: TPolicy, action: ActionOf<TPolicy>): void {
   if (!can(policy, action)) {
-    throw new NotAuthorizedError(policy.constructor?.name || 'Object', action)
+    throw new NotAuthorizedError(policy.constructor?.name || 'Object', String(action))
   }
 }
 

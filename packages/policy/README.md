@@ -152,7 +152,8 @@ Whether the policy allows the action. It denies by default: it returns `true` on
 - a name the policy does not have, or a property that is not a function;
 - a method that returns a truthy value that is not `true`, such as `1` or `'yes'`;
 - an `async` method, whose Promise is truthy but is not `true`;
-- a name every object inherits, such as `constructor`, `toString`, `valueOf`, `hasOwnProperty` or `__proto__`. These return `false` and never throw.
+- a name every object inherits, such as `constructor`, `toString`, `valueOf`, `hasOwnProperty` or `__proto__`. These return `false` and never throw;
+- an action that is not a string, such as a symbol, which only code TypeScript does not check can pass.
 
 That is the reason to call `can` rather than the method itself: `if (policy.archive())` on an `async` method is always taken, while `can` refuses it, and TypeScript refuses the name too.
 

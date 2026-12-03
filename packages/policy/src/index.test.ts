@@ -117,6 +117,37 @@ describe('inherited names never allow', () => {
     }
   })
 
+  test('an action that is not a string denies, and authorize still throws NotAuthorizedError', () => {
+    const symbolic = Symbol('allowed')
+    const policy = Object.assign(new LoosePolicy(author, null), { [symbolic]: () => true })
+    for (const action of [symbolic, Symbol.iterator, 1, null, undefined, {}, ['allowed']]) {
+      expect(can(policy, action as never)).toBe(false)
+      let thrown: unknown
+      try {
+        authorize(policy, action as never)
+      } catch (error) {
+        thrown = error
+      }
+      expect(thrown).toBeInstanceOf(NotAuthorizedError)
+      expect(typeof (thrown as NotAuthorizedError).action).toBe('string')
+    }
+  })
+
+  test('a key that changes each time it is read cannot reach an inherited name', () => {
+    // Stands in for an untyped caller passing an object whose string form
+    // changes between the inherited-name check and the property read.
+    const shifting = (inherited: string) => {
+      let reads = 0
+      return { toString: () => (reads++ === 0 ? 'allowed' : inherited) }
+    }
+    class OwnUndefined extends Policy<null> {
+      undefined = true
+    }
+    expect(() => can(loose, shifting('constructor') as never)).not.toThrow()
+    expect(can(loose, shifting('constructor') as never)).toBe(false)
+    expect(can(new OwnUndefined(author, null), shifting('hasOwnProperty') as never)).toBe(false)
+  })
+
   test('the same holds for a plain object policy', () => {
     const plain = { allowed: () => true }
     expect(can(plain, 'allowed')).toBe(true)

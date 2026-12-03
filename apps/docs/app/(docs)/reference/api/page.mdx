@@ -104,7 +104,8 @@ Whether the policy allows the action. It denies by default: it returns `true` on
 - a name the policy does not have, or a property that is not a function;
 - a method that returns a truthy value that is not `true`, such as `1`, `'yes'` or an object;
 - an `async` method, even one that resolves to `true`, because a Promise is not `true`;
-- any name found on `Object.prototype`, such as `toString`, `valueOf`, `hasOwnProperty`, `__proto__` and `constructor`, even when the policy class defines a method with that name. These return `false` and never throw.
+- any name found on `Object.prototype`, such as `toString`, `valueOf`, `hasOwnProperty`, `__proto__` and `constructor`, even when the policy class defines a method with that name. These return `false` and never throw;
+- an action that is not a string, such as a symbol, which only code TypeScript does not check can pass.
 
 `can` does not catch. If the action throws, the error reaches the caller unchanged.
 
