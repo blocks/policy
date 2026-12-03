@@ -28,7 +28,7 @@ export async function llmsTxt(sections: IndexSection[] = indexSections): Promise
   const entry = (doc: MarkdownDocument) => `- [${doc.title}](${doc.markdownUrl}): ${doc.description}`
   return `${[
     `# ${siteTitle}`,
-    `> ${siteDescription} One dependency-free package, \`@blocks/policy\`, that runs in Node, Bun, browsers and edge runtimes.`,
+    `> ${siteDescription} One dependency-free package, \`@blocks/policy\`, in plain ES2022 that uses no Node, Bun or browser API.`,
     "Every link below is a page's Markdown. Any docs page URL also returns Markdown when requested with `Accept: text/markdown`.",
     ...(await documentsOf(sections)).map(({ title, documents }) => [`## ${title}`, ...documents.map(entry)].join('\n')),
     [

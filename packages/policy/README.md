@@ -2,7 +2,7 @@
 
 Authorization in plain classes. Write one class per resource and one method per action; every method returns a boolean. Ask a policy before you render a button, and ask it again on the server before you do the work.
 
-The package has no dependencies, no side effects on import, and runs anywhere modern JavaScript runs: Node, Bun, browsers and edge runtimes. It is under 1 kB minified and gzipped.
+The package has no dependencies and no side effects on import. It is plain ES2022 JavaScript that uses no Node, Bun or browser API, so any runtime that loads ES2022 modules can run it; its own tests run it in Node and Bun. It is under 1 kB minified and gzipped.
 
 ## Install
 

@@ -11,7 +11,7 @@ export const tagline =
   'Authorization in plain classes. Write one class per resource and one method per action, and every method returns a boolean. Ask a policy before you render a button, and ask it again on the server before you do the work.'
 
 export const quickStartIntro =
-  'Install the package, write a policy for a resource, and call it. It has no dependencies and runs in Node, Bun, browsers and edge runtimes.'
+  'Install the package, write a policy for a resource, and call it. It has no dependencies and is plain ES2022 that uses no Node, Bun or browser API.'
 
 export const installCommands = {
   Bun: 'bun add @blocks/policy',
