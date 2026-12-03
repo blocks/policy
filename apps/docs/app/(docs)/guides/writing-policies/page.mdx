@@ -1,12 +1,48 @@
 export const metadata = {
   title: 'Writing policies',
-  description: 'A policy is one class per resource with one method per action, and every action returns a boolean.',
+  description: 'How to shape a policy: one class per resource, one method per action, deny conditions first, private helpers, resources that are facts the server resolved, and when not to use a policy.',
 }
 
 # Writing policies
 
-A policy is one class per resource with one method per action, and every action returns a boolean.
+A policy is one class per resource with one method per action, and every action returns a boolean. This page covers how to write one that stays readable as the rules grow.
 
-Extend `Policy<TResource>` once per resource. Its constructor takes the user first and the resource second and keeps them as `this.user` and `this.resource`, which are protected, so code outside the policy cannot reach them through it. An action is a public method that takes no arguments and returns a boolean; `can` and `authorize` accept only those names, so a misspelled action is a compile error.
+## One class per resource
 
-Decide from data the caller has already loaded. Actions are synchronous on purpose: `can` refuses an `async` action, because its Promise is never exactly `true`. Private helpers and methods that take arguments are fine, but they are not actions.
+Extend `Policy<TResource>` once for each kind of thing your app guards: `ArticlePolicy`, `InvoicePolicy`, `ProjectPolicy`. The constructor takes the user first and the resource second and keeps them as `this.user` and `this.resource`. Both are protected, so code outside the policy cannot read them through it.
+
+Keeping every rule for a resource in one class means one file answers "who can do what to an article", and a change to a rule is a change to one method.
+
+## One method per action
+
+An action is a public method that takes no arguments and returns a boolean. Name it after what the user wants to do: `view`, `update`, `publish`, `archive`. The type `ActionOf<ArticlePolicy>` is the union of those names, and `can` and `authorize` accept only those, so a misspelled action is a compile error.
+
+<Example src="writing-policies/article-policy.ts" title="A policy with several actions" />
+
+Three habits keep this policy readable:
+
+- **Deny conditions come first.** `update`, `publish` and `archive` each start with `if (this.resource.archived) return false`. The reasons to say no are at the top, one per line, and the rule that grants access is the last line.
+- **Shared checks are private helpers.** `isAuthor` and `isEditor` give a name to a check that several actions use. They are not actions: private and protected methods are left out of `ActionOf`, so `can(policy, 'isEditor')` does not compile.
+- **Actions can call each other.** An action is an ordinary method. When one action requires everything another does, start it with that check, such as `if (!this.view()) return false`.
+
+A method with a required parameter is fine as a helper, but it is not an action: `can` and `authorize` call an action with no arguments, so `ActionOf` leaves such a method out.
+
+## Decide from data you already have
+
+Actions are synchronous. Load what the decision needs before you build the policy, and pass it in as the resource or on the user. An `async` action does not work: its result is a Promise, which `can` never treats as `true`. [Enforcing](/guides/enforcing#resolve-first-then-decide) shows what goes wrong and the fix.
+
+Sometimes the resource is not a database row but the answers to a few questions about one: did this user start the export, does the export belong to a team, does the user administer that team. Make those answers the resource. Each is a boolean or an id the server looked up, never a value taken from the request.
+
+<Example src="writing-policies/download-policy.ts" title="A resource of facts the server resolved" />
+
+The policy holds the rule and nothing else. `downloadPolicyFor` does the lookups, in parallel, and skips the team lookup when there is no team. The policy can then be tested with plain objects, without the lookups.
+
+## When not to use a policy
+
+A policy answers "can this user do this action to this resource". Other checks belong somewhere else:
+
+- **Authentication.** Whether there is a signed-in user at all is decided before any policy runs. A policy needs a user to ask about.
+- **Route-level gating with no resource.** "Only staff can open the admin area" has no resource to construct a policy with. Check it in middleware or the route itself.
+- **Quotas and billing limits.** "This plan allows ten projects" is about counting, not about who the user is. Put the check next to the thing it counts.
+
+These checks sit around your policies. Keep them out of the policy classes so each policy stays about one resource.

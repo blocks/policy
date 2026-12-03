@@ -1,0 +1,48 @@
+export const metadata = {
+  title: 'The current user',
+  description: 'CurrentUser and its hasRole, isOwner and hasFlag; typing role and flag names; extending it with your own fields; and using a different user type entirely.',
+}
+
+# The current user
+
+Every policy is asked about a user. By default that user is a `CurrentUser`: an id, one role, and the feature flags already resolved for them. This page covers using it as it is, typing its role and flag names, adding fields, and replacing it with your own type.
+
+## CurrentUser out of the box
+
+Build a `CurrentUser` from what your session or auth provider already knows. It takes an object with `id`, `role` and, optionally, `flags`.
+
+<Example src="current-user/session-user.ts" title="A CurrentUser from the session" />
+
+It has three methods, and each one says no unless the answer is clearly yes:
+
+- `hasRole(...roles)` is `true` when the user's role is one of the roles you pass. With no arguments it is `false`.
+- `isOwner(ownerId)` is `true` when `ownerId` is the user's id. It is `false` for `null`, `undefined` and the empty string, so a resource with no owner is never owned by anyone, even a user whose own id is empty.
+- `hasFlag(name)` is `true` only when the flag was resolved to exactly `true`. A missing flag, a flag set to `false` or any other value, and a user built without `flags` all give `false`.
+
+Resolve flags before you build the user, with whatever flag service you use, and pass the results in. `CurrentUser` never looks a flag up. `flags` is an empty object when you pass none.
+
+## Typing role and flag names
+
+With no type parameters, `CurrentUser` accepts any string as a role or a flag, so a misspelled name compiles and quietly returns `false`. Give it your app's names as `CurrentUser<Role, Flag>` and TypeScript checks them everywhere: in the data you construct it with, in `hasRole` and in `hasFlag`.
+
+<Example src="current-user/typed-names.ts" title="Role and flag names checked by TypeScript" />
+
+Each line under `@ts-expect-error` is one TypeScript refuses. The type parameters are not inferred from the data you pass: `new CurrentUser({ id, role: 'editor' })` is a `CurrentUser<string, string>`, whose `hasRole` still takes any string. Write the parameters out, or extend the class once as in the next section.
+
+## Adding fields
+
+Policies often need more than an id and a role: the user's team, region or plan. Extend `CurrentUser` with those fields, and declare your app's base policy once with that user type:
+
+<Example src="current-user/app-user.ts" title="An app user with a team" />
+
+`AppUser` keeps `hasRole`, `isOwner` and `hasFlag`, with its role and flag names checked. `AppPolicy<TResource>` is `Policy<TResource, AppUser>`, so every policy that extends it sees `this.user.teamId` without repeating the user type. Constructing a policy that extends `AppPolicy` with a plain `CurrentUser` is a compile error, because it lacks `teamId`.
+
+An `AppUser` is still a `CurrentUser`, so a policy declared with the default user accepts one too.
+
+## Using a different user type
+
+`Policy`'s second type parameter is the user type, and it can be anything. If your app models the actor as something other than one user with one role, such as a user, the organization they are acting in, and their membership there, pass that type instead:
+
+<Example src="current-user/own-actor.ts" title="A policy over the app’s own actor" />
+
+`this.user` is whatever you pass as the first constructor argument. Here it is the `Actor` object, so the policy reads `this.user.membership` and `this.user.organization`. `CurrentUser` and its methods are not involved at all. [Recipes](/guides/recipes) has two more shapes: membership in an organization built on `CurrentUser`, and a user with several roles.

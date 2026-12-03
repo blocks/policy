@@ -1,0 +1,200 @@
+export const metadata = {
+  title: 'Migrating',
+  description: 'Moving to @blocks/policy from a policy package with an app-specific CurrentUser, from a policy package built on an options object, and from pundit.js.',
+}
+
+# Migrating
+
+`@blocks/policy` is the shared part of a pattern many apps already have: one class per resource, one method per action, every method returns a boolean. This page moves three common shapes of it onto the package. In each, the "before" is code you might have today and the "after" is the same rules on `@blocks/policy`.
+
+## From a package with an app-specific CurrentUser
+
+The closest shape: an abstract `Policy<TResource>` whose constructor takes `(user, resource)`, and a `CurrentUser` class with `hasRole`, `isOwner` and `hasFlag`, whose flag names are a union in the same file.
+
+Before:
+
+```ts
+// policy.ts
+import type { CurrentUser } from './current-user'
+
+export abstract class Policy<TResource> {
+  constructor(
+    protected user: CurrentUser,
+    protected resource: TResource,
+  ) {}
+}
+
+// current-user.ts
+export type FeatureFlag = 'new-editor' | 'bulk-export'
+
+export interface CurrentUserData {
+  id: string
+  role: string
+  flags?: Readonly<Partial<Record<FeatureFlag, boolean>>>
+  emailVerified?: boolean
+}
+
+export class CurrentUser {
+  readonly id: string
+  readonly role: string
+  readonly flags: Readonly<Partial<Record<FeatureFlag, boolean>>>
+  readonly emailVerified: boolean
+
+  constructor(data: CurrentUserData) {
+    this.id = data.id
+    this.role = data.role
+    this.flags = data.flags ?? {}
+    this.emailVerified = data.emailVerified ?? false
+  }
+
+  hasRole(...roles: string[]) {
+    return roles.includes(this.role)
+  }
+
+  isOwner(ownerId: string) {
+    return this.id === ownerId
+  }
+
+  hasFlag(name: FeatureFlag) {
+    return this.flags[name] === true
+  }
+}
+```
+
+After, keep both modules and their exports, and build them on the package. `CurrentUser` keeps only the field that is the app's own:
+
+<Example src="migrating/app-current-user/current-user.ts" title="current-user.ts" />
+
+The app's `Policy` becomes one line that fixes the user type:
+
+<Example src="migrating/app-current-user/policy.ts" title="policy.ts" />
+
+The policies themselves do not change. They still import `Policy` from the app's own module, and `this.user` is still the app's `CurrentUser`, extra field included:
+
+<Example src="migrating/app-current-user/report-policy.ts" title="An existing policy, unchanged" />
+
+What changes:
+
+- `hasRole`, `isOwner` and `hasFlag` come from the package. `hasRole` and `hasFlag` behave as before.
+- `isOwner` accepts `null` and `undefined`, and returns `false` for them and for the empty string. Before, it took only a string, and a user whose id was empty owned every resource whose owner was empty.
+- `this.user` and `this.resource` are `readonly`.
+- Role names can be typed too: extend `CurrentUser<Role, FeatureFlag>` instead of `CurrentUser<string, FeatureFlag>`.
+- You gain `can`, `authorize`, `NotAuthorizedError` and `ActionOf`. Existing calls such as `if (!policy.update())` keep working.
+- If another service kept its own copy of these two modules because it could not depend on a workspace package, it can depend on `@blocks/policy` for the base classes instead.
+
+## From a package built on an options object
+
+Here the base class takes one object, `{ user, organization, membership, resource }`, and keeps each part. It defines helpers such as `isAdmin()` and `isMember()` from the membership, and policies add static methods so call sites can skip `new`.
+
+Before:
+
+```ts
+export interface Resource {
+  id: string
+  [key: string]: any
+}
+
+export abstract class Policy<T extends Resource = Resource> {
+  protected readonly user: User
+  protected readonly organization: Organization
+  protected readonly membership: Membership | null
+  protected readonly resource: T
+
+  constructor(options: PolicyOptions<T>) {
+    this.user = options.user
+    this.organization = options.organization
+    this.membership = options.membership
+    this.resource = options.resource
+  }
+
+  protected isAdmin() {
+    return this.membership?.isAdmin() ?? false
+  }
+
+  protected isMember() {
+    return this.membership !== null
+  }
+
+  protected isViewer() {
+    return this.membership?.isViewer() ?? false
+  }
+}
+
+export class WorkspacePolicy extends Policy<WorkspaceResource> {
+  create() {
+    return this.isAdmin() || (this.isMember() && !this.isViewer())
+  }
+
+  delete() {
+    return this.isAdmin()
+  }
+
+  static delete(options: PolicyOptions<WorkspaceResource>) {
+    return new WorkspacePolicy(options).delete()
+  }
+}
+
+const allowed = WorkspacePolicy.delete({ user, organization, membership, resource: workspace })
+```
+
+After, everything but the resource becomes the policy's user type, an `Actor`, and the helpers move to a base class in the app:
+
+<Example src="migrating/options-object/organization-policy.ts" title="organization-policy.ts" />
+
+The policies keep their action bodies. The static helpers go, and call sites use `can`:
+
+<Example src="migrating/options-object/workspace-policy.ts" title="workspace-policy.ts" />
+
+The user, organization and membership models stay in the app. The example uses simplified versions of them:
+
+<Example src="migrating/options-object/models.ts" title="models.ts" />
+
+What changes:
+
+- The constructor takes two arguments, the actor and then the resource: `new WorkspacePolicy({ user, organization, membership }, workspace)`.
+- `this.user` is the whole actor. A protected `membership` getter keeps `this.membership` working in the helpers; add one for `organization` if your policies read it.
+- The resource no longer has to fit a `Resource` interface with an `id` and an index signature. Any type works.
+- The static methods go. `can(policy, 'delete')` and `authorize(policy, 'delete')` work for every action without writing one per action.
+- Policies the package used to ship move into the app with the rest of its rules.
+
+## From pundit.js
+
+[pundit.js](https://github.com/pundit-community/pundit.js), the `pundit` package on npm, is a JavaScript port of Ruby's [Pundit](https://github.com/varvet/pundit), and `@blocks/policy` follows both. Its policies are classes too, so the move is small.
+
+Before:
+
+```js
+import { Policy } from 'pundit'
+
+export default class PostPolicy extends Policy {
+  constructor(user, record) {
+    super(user, record)
+    this.setup.apply(this)
+  }
+
+  edit() {
+    return this.user.id === this.record.userId
+  }
+
+  destroy() {
+    return this.user.isAdmin
+  }
+}
+
+const postPolicy = new PostPolicy(user, post)
+postPolicy.can('edit')
+```
+
+After:
+
+<Example src="migrating/pundit/post-policy.ts" title="post-policy.ts" />
+
+What changes:
+
+- `record` becomes `resource`: `this.record.userId` is `this.resource.userId`.
+- There is no `setup`. Delete the constructor; every public method that takes no arguments and returns a boolean is an action.
+- `policy.can('edit')` becomes `can(policy, 'edit')`, or `policy.edit()` for a boolean. `can` returns `true` only when the action returns exactly `true`, and an unknown action is `false`, as before.
+- The user and the resource are typed: `Policy<Post, User>`. Your user can stay a plain object, as here.
+- There is no `add` for actions defined at runtime. Write them as methods.
+- There is no `copy`. To ask about another user or record, construct a new policy: `new PostPolicy(otherUser, post)`.
+- No React components are bundled. Replace `When` with the [`<Can>` recipe](/guides/recipes#a-can-component), and `PunditProvider` with passing the policy, or booleans, where you need them.

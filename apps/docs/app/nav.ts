@@ -27,7 +27,14 @@ export const nav: NavSection[] = [
   },
   {
     title: 'Guides',
-    items: [{ title: 'Writing policies', href: '/guides/writing-policies' }],
+    items: [
+      { title: 'Writing policies', href: '/guides/writing-policies' },
+      { title: 'The current user', href: '/guides/current-user' },
+      { title: 'Enforcing', href: '/guides/enforcing' },
+      { title: 'Testing', href: '/guides/testing' },
+      { title: 'Recipes', href: '/guides/recipes' },
+      { title: 'Migrating', href: '/guides/migrating' },
+    ],
   },
   {
     title: 'Reference',

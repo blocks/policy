@@ -1,0 +1,56 @@
+export const metadata = {
+  title: 'Enforcing',
+  description: 'Call authorize on the server and turn NotAuthorizedError into a 403 in one place; use booleans for rendering; why can and authorize are safer than a bare call; resolve data first, then decide.',
+}
+
+# Enforcing
+
+A policy gives answers. Enforcing is making those answers stop a request. Call `authorize` on the server before doing the work, turn a denial into a 403 in one place, and use plain booleans when you render.
+
+The examples on this page use `PostPolicy` from the [Quickstart](/getting-started/quickstart): the author can `update` a post, and an admin can `destroy` it.
+
+## On the server: authorize
+
+`authorize(policy, action)` returns nothing when the action allows and throws `NotAuthorizedError` when it does not. Call it right before the work it protects. The request stops there, and the code after it can assume the user was allowed.
+
+Then turn the error into a response in one place, rather than in every handler:
+
+<Example src="enforcing/server.ts" title="A denial becomes a 403 in one place" />
+
+`withAuthorization` catches `NotAuthorizedError` and answers 403. Any other error, such as a failed database call, passes through untouched, so it is not mistaken for a denial. Most servers have a natural home for this: an error handler or a wrapper that every route already goes through.
+
+`NotAuthorizedError` carries the policy's class name as `error.policy` and the action as `error.action`, and its message names both, such as `PostPolicy does not allow destroy`. It never carries the user or the resource, so it is safe to log.
+
+`authorize` and `can` do not catch errors. If an action throws, the error reaches the caller unchanged, not as a `NotAuthorizedError`.
+
+## When rendering: booleans
+
+A page needs to know which buttons to show. Call the actions and pass the booleans along:
+
+<Example src="enforcing/render.ts" title="Booleans for the page" />
+
+Booleans fit anywhere: a template, a component's props, or JSON sent to a client. A policy instance is a class with methods, so it does not survive being serialized; send the booleans instead. [Recipes](/guides/recipes#a-can-component) has a small `<Can>` component for React.
+
+## A client check never replaces the server's
+
+Showing or hiding a button is a convenience for the person using the page. Anyone can send the request the button would have sent. The server must run its own check, with `authorize`, on every request that reads or changes something protected. The same policy class can run in both places, so the answer is the same; the server's check is still the one that counts.
+
+## can and authorize, not a bare call
+
+For a boolean you can call the action directly, `policy.update()`, or ask `can(policy, 'update')`. They agree for a well-formed action. `can` and `authorize` are safer in two cases.
+
+**When the action's name comes from data.** A menu, a table of permissions or a form field names actions as strings. `can` allows only when the name is a method that returns exactly `true`. Any other name is a denial: a name the policy does not have, a property that is not a function, and names every object has, like `toString` and `constructor`. Calling `policy[name]()` instead would run `toString` and get a truthy string, or throw for `constructor`.
+
+<Example src="enforcing/menu.ts" title="Action names from data" />
+
+In TypeScript, `ActionOf<PostPolicy>` is `'update' | 'destroy'`, so a menu typed with it cannot name anything else. `allowsRequested` shows the case TypeScript cannot check: a string from outside the program.
+
+**When an action is async by mistake.** An `async` method returns a Promise, and a Promise is truthy, so a bare call reads as "allowed" for everyone. `can` allows only `true` itself, so it refuses a Promise, and TypeScript refuses the name of an `async` method in `can` and `authorize`. TypeScript also flags a Promise used directly as an `if` condition, but not `Boolean(policy.view())` or code that is not type-checked.
+
+## Resolve first, then decide
+
+Actions are synchronous on purpose. Load what the decision needs, then build the policy with it:
+
+<Example src="enforcing/async-mistake.ts" title="An async action, and the fix" />
+
+`AsyncReportPolicy.view` awaits a lookup, so `Boolean(policy.view())` is `true` even for a stranger, and `can` returns `false` even for a member. `ReportPolicy` takes the answer as a fact instead: `reportPolicyFor` awaits the lookup first, and the policy decides from a boolean. It is also easier to test, because the test passes `{ memberOfTeam: true }` instead of a fake lookup.

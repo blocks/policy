@@ -1,0 +1,36 @@
+export const metadata = {
+  title: 'Testing',
+  description: 'A policy needs no harness: construct it with a user and a resource and assert. Write the cases as a table, and run it with bun test or Vitest.',
+}
+
+# Testing
+
+A policy is a class with a constructor. To test one, construct it with a user and a resource, call an action, and assert on the boolean. There is no server to start, no request to fake and nothing to mock.
+
+## A table of cases
+
+Most policies are a grid: a few kinds of user, a few states of the resource, and a handful of actions. Write that grid as a table, one row per case, and generate a test from each row. This is the test for `ArticlePolicy` from [Writing policies](/guides/writing-policies):
+
+<Example src="writing-policies/article-policy.test.ts" title="A table-driven test" />
+
+Each row reads as a sentence: this user, this article, this action, allowed or not. The test name is built from the row, so a failure names the case. Adding a rule means adding rows, and a reviewer can read the table to see exactly who may do what.
+
+Cover the deny conditions on their own rows. Here the archived article gets a row for each action it blocks, including for an editor, who is otherwise allowed almost everything.
+
+## Running it
+
+Run it with `bun test`:
+
+```sh
+bun test
+```
+
+The same file runs under Vitest. It uses only `describe`, `test` and `expect` with `toBe`, which Vitest provides with the same names, so change the import on its first line from `bun:test` to `vitest`.
+
+## What to test where
+
+- **The policy**, with a table like this one. The user and the resource are plain values you build in the test.
+- **The code that resolves facts**, when a policy takes facts the server looked up, as in [the download example](/guides/writing-policies#decide-from-data-you-already-have). Test the resolver with fake lookups and check the facts it produces. The policy's own tests stay free of lookups.
+- **The enforcement**, once: that a `NotAuthorizedError` becomes a 403 and other errors do not. [Enforcing](/guides/enforcing) has an example; its test calls the handler with an allowed and a denied user.
+
+You do not need to retest `can` and `authorize` themselves for each policy. Calling the action directly in a test gives the same answer `can` would for an action that returns a boolean.
