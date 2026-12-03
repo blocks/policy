@@ -9,3 +9,4 @@ playwright-report
 *.tgz
 .DS_Store
 .pack
+.claude/worktrees
