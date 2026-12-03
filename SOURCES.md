@@ -29,12 +29,12 @@ What this repository ported from elsewhere, from where, and at which commit. Pat
 | `apps/docs/turbo.json` | `apps/docs/turbo.json` | As is |
 | `apps/docs/tsconfig.json` | `apps/docs/tsconfig.json` | Sets the DOM libs and JSX itself, which this repository's base config leaves out |
 | `apps/docs/playwright.config.ts` | `apps/docs/playwright.config.ts` | Chromium only, port 4410, no packed-consumer project |
-| `apps/docs/package.json` | `apps/docs/package.json` | `@blocks/design-system` pinned to the published 0.0.1 from npm; `@blocks/policy` from the workspace; ports 4400 and 4410; no token CSS build step or reference check; `test` runs `bun test` over the examples |
+| `apps/docs/package.json` | `apps/docs/package.json` | `@blocks/design-system` pinned to the published 0.0.1 from npm; `@blocks/policy` from the workspace; ports 4400 and 4410; no token CSS build step; `check` runs this repository's own `scripts/check-reference.ts` (written here, not ported); `test` runs `bun test` over the examples |
 | `apps/docs/app/nav.ts` | `apps/docs/app/nav.ts` | This library's sections and pages |
 | `apps/docs/app/(docs)/layout.tsx` | `apps/docs/app/(docs)/layout.tsx` | Site title from `site.ts`; no `Toaster`, since nothing toasts |
 | `apps/docs/app/(home)/layout.tsx` | `apps/docs/app/(home)/layout.tsx` | Comment only |
 | `apps/docs/app/(home)/page.tsx`, `home.css` | `apps/docs/app/(home)/page.tsx`, `home.css` | Kept the header, hero, install commands, quickstart and footer; dropped the assembly studies, the system cards and their samples |
-| `apps/docs/app/globals.css` | `apps/docs/app/globals.css` | Dropped the props table, swatch, live preview and recipe styles |
+| `apps/docs/app/globals.css` | `apps/docs/app/globals.css` | Dropped the swatch, live preview and recipe styles; the props table's styles became the styles for every Markdown table |
 | `apps/docs/app/icon.png`, `apps/docs/public/blocks-logo.png` | same paths | As is |
 | `apps/docs/app/llms.txt/route.ts`, `app/llms-full.txt/route.ts`, `app/markdown/[[...path]]/route.ts`, `app/mcp/route.ts`, `app/sitemap.md/route.ts`, `app/sitemap.ts` | same paths | As is |
 | `apps/docs/app/robots.ts` | `apps/docs/app/robots.ts` | No `/demos/` rule |
@@ -44,6 +44,18 @@ What this repository ported from elsewhere, from where, and at which commit. Pat
 | `apps/docs/components/example.tsx` | `apps/docs/components/example.tsx` | Code only, no live preview |
 | `apps/docs/components/source-link.tsx` | `apps/docs/components/source-link.tsx` | Links to `repositoryUrl` |
 | `apps/docs/components/home/content.ts`, `home/install-command.tsx` | same paths | This library's copy and install commands |
-| `apps/docs/e2e/docs-navigation.spec.ts`, `e2e/agents.spec.ts` | `apps/docs/e2e/docs-navigation.spec.ts`, `e2e/agents.spec.ts` | Rewritten as this site's six journeys (PLAN.md section 6, P2), in the donor's style and with its MCP client checks |
+| `apps/docs/e2e/docs-navigation.spec.ts`, `e2e/agents.spec.ts` | `apps/docs/e2e/docs-navigation.spec.ts`, `e2e/agents.spec.ts` | Rewritten as this site's journeys (PLAN.md section 6, P2), in the donor's style and with its MCP client checks. `e2e/examples.spec.ts` is new |
 
-Not ported: the component, foundations, recipes and other getting-started pages; `examples/` (including `examples/themes` and its `build-editor-css.ts` step); `props.json` use, `components/props-table.tsx` and `components/token-tables.tsx`; `scripts/check-reference.ts`; the `(demos)` route group; `art/` and `public/home/`; `components/home/study.tsx` and `appearance-specimen.tsx`; `playwright.packed.config.ts`, `e2e/packed/` and every other journey.
+Not ported: the donor's `scripts/check-reference.ts` (this one is new and checks the API page against `dist/index.d.ts`); the component, foundations, recipes and other getting-started pages; `examples/` (including `examples/themes` and its `build-editor-css.ts` step); `props.json` use, `components/props-table.tsx` and `components/token-tables.tsx`; the `(demos)` route group; `art/` and `public/home/`; `components/home/study.tsx` and `appearance-specimen.tsx`; `playwright.packed.config.ts`, `e2e/packed/` and every other journey.
+
+## Pack check and release: blocks/design-system at 6636d3f
+
+Adapted from `blocks/design-system` at `6636d3f1a916a3f9bd282782281041de546c6a64`.
+
+| Here | Donor path | How |
+| --- | --- | --- |
+| `scripts/pack-check.ts` | `scripts/pack-check.ts` | Packs `@blocks/policy` only, asserts its exact file list and manifest, and runs the Node and Bun consumers; dropped the Next build, Playwright, CSS, React and footprint parts |
+| `fixtures/bun-consumer/` | `fixtures/bun-consumer/` | Rewritten for this library |
+| `fixtures/node-consumer/` | `fixtures/next-consumer/` (`package.json` with a `file:` tarball dependency, `tsconfig.package-types.json`) | A plain Node `.mjs` plus a `.ts` typechecked with `nodenext` and `bundler` resolution, instead of a Next app |
+| `scripts/release-version.ts` | `scripts/release-version.ts` | Package path and name |
+| `Makefile` | `Makefile` | Package path and name |
