@@ -44,5 +44,6 @@ What this repository ported from elsewhere, from where, and at which commit. Pat
 | `apps/docs/components/example.tsx` | `apps/docs/components/example.tsx` | Code only, no live preview |
 | `apps/docs/components/source-link.tsx` | `apps/docs/components/source-link.tsx` | Links to `repositoryUrl` |
 | `apps/docs/components/home/content.ts`, `home/install-command.tsx` | same paths | This library's copy and install commands |
+| `apps/docs/e2e/docs-navigation.spec.ts`, `e2e/agents.spec.ts` | `apps/docs/e2e/docs-navigation.spec.ts`, `e2e/agents.spec.ts` | Rewritten as this site's six journeys (PLAN.md section 6, P2), in the donor's style and with its MCP client checks |
 
-Not ported: the component, foundations, recipes and other getting-started pages; `examples/` (including `examples/themes` and its `build-editor-css.ts` step); `props.json` use, `components/props-table.tsx` and `components/token-tables.tsx`; `scripts/check-reference.ts`; the `(demos)` route group; `art/` and `public/home/`; `components/home/study.tsx` and `appearance-specimen.tsx`; `playwright.packed.config.ts` and `e2e/`.
+Not ported: the component, foundations, recipes and other getting-started pages; `examples/` (including `examples/themes` and its `build-editor-css.ts` step); `props.json` use, `components/props-table.tsx` and `components/token-tables.tsx`; `scripts/check-reference.ts`; the `(demos)` route group; `art/` and `public/home/`; `components/home/study.tsx` and `appearance-specimen.tsx`; `playwright.packed.config.ts`, `e2e/packed/` and every other journey.
