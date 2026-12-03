@@ -3,7 +3,8 @@
 //
 //   1. dist exports any value other than the five below, or any type other
 //      than ActionOf and CurrentUserData;
-//   2. the manifest has a dependency, a peer dependency or an install script;
+//   2. the manifest has a dependency, a peer dependency, an install script or
+//      `engines`, or devDependencies other than typescript and @types/bun;
 //   3. the entry is over 1 kB minified and gzipped (minified by Bun's bundler).
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
@@ -46,6 +47,9 @@ for (const key of ["dependencies", "peerDependencies", "optionalDependencies", "
 for (const script of ["preinstall", "install", "postinstall", "prepare"]) {
   assert.equal(manifest.scripts?.[script], undefined, `package.json must not have an "${script}" script`);
 }
+// The output is plain ES2022 for every runtime, so it names none.
+assert.equal(manifest.engines, undefined, 'package.json must not have "engines"');
+assert.deepEqual(sorted(Object.keys(manifest.devDependencies ?? {})), ["@types/bun", "typescript"], "devDependencies are typescript and @types/bun only");
 
 // 3. The size budget. Under Node, `bun` comes from PATH (the repo pins it).
 const bun = typeof Bun === "undefined" ? "bun" : process.execPath;
