@@ -1,8 +1,8 @@
 // Checks the built package from a plain Node or Bun process, importing it by
 // name. Run with `node` and with `bun`. It fails when:
 //
-//   1. dist exports any value other than the five below, or any type other
-//      than ActionOf and CurrentUserData;
+//   1. dist exports any value other than Policy and CurrentUser, or any type
+//      other than CurrentUserData;
 //   2. the manifest has a dependency, a peer dependency, an install script or
 //      `engines`, or devDependencies other than typescript and @types/bun;
 //   3. the entry is over 1 kB minified and gzipped (minified by Bun's bundler).
@@ -18,8 +18,8 @@ const root = fileURLToPath(new URL("..", import.meta.url));
 const manifest = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
 const sorted = (names) => [...names].sort();
 
-const VALUES = ["CurrentUser", "NotAuthorizedError", "Policy", "authorize", "can"];
-const TYPES = ["ActionOf", "CurrentUserData"];
+const VALUES = ["CurrentUser", "Policy"];
+const TYPES = ["CurrentUserData"];
 const BUDGET = 1024;
 
 // 1. Exports, at runtime and in the declarations.

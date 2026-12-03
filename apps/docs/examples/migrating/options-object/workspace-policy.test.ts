@@ -1,5 +1,4 @@
 import { expect, test } from 'bun:test'
-import { can } from '@blocks/policy'
 import type { Membership } from './models'
 import { canDeleteWorkspace, WorkspacePolicy } from './workspace-policy'
 
@@ -10,15 +9,15 @@ const membership = (role: Membership['role']): Membership => ({ userId: 'u1', or
 
 test('the actions decide as before', () => {
   const policy = (m: Membership | null) => new WorkspacePolicy({ user, organization, membership: m }, workspace)
-  expect(can(policy(membership('admin')), 'delete')).toBe(true)
-  expect(can(policy(membership('member')), 'delete')).toBe(false)
-  expect(can(policy(membership('member')), 'create')).toBe(true)
-  expect(can(policy(membership('member')), 'update')).toBe(true)
-  expect(can(policy(membership('viewer')), 'update')).toBe(false)
-  expect(can(policy(null), 'create')).toBe(false)
+  expect(policy(membership('admin')).delete()).toBe(true)
+  expect(policy(membership('member')).delete()).toBe(false)
+  expect(policy(membership('member')).create()).toBe(true)
+  expect(policy(membership('member')).update()).toBe(true)
+  expect(policy(membership('viewer')).update()).toBe(false)
+  expect(policy(null).create()).toBe(false)
 })
 
-test('can replaces the static helpers', () => {
+test('a call site constructs the policy and calls the action, in place of the static helpers', () => {
   expect(canDeleteWorkspace(user, organization, membership('admin'), workspace)).toBe(true)
   expect(canDeleteWorkspace(user, organization, null, workspace)).toBe(false)
 })

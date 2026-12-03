@@ -1,4 +1,4 @@
-import { type CurrentUser, can, Policy } from '@blocks/policy'
+import { type CurrentUser, Policy } from '@blocks/policy'
 
 export interface Report {
   id: string
@@ -17,18 +17,20 @@ export class AsyncReportPolicy extends Policy<{ report: Report; teams: Teams }> 
 }
 
 export function showReport(policy: AsyncReportPolicy) {
-  // Always true, even for a stranger: a Promise is truthy.
-  const visible = Boolean(policy.view())
-
-  // @ts-expect-error `can` refuses an async action, and returns false if called anyway
-  const allowed = can(policy, 'view')
-
-  return { visible, allowed }
+  // view() returns a Promise, and a Promise is truthy, so this is always 'shown'.
+  // @ts-expect-error TypeScript rejects a Promise used directly as a condition.
+  if (policy.view()) return 'shown'
+  return 'hidden'
 }
 
-// The fix: resolve the facts first, then decide.
+export function reportIsVisible(policy: AsyncReportPolicy) {
+  // TypeScript accepts this one, and it is just as wrong: always true.
+  return Boolean(policy.view())
+}
+
+// The fix: resolve the facts first, then decide synchronously.
 export class ReportPolicy extends Policy<{ memberOfTeam: boolean }> {
-  view() {
+  view(): boolean {
     return this.resource.memberOfTeam
   }
 }

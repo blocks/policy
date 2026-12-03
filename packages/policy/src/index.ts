@@ -43,39 +43,3 @@ export abstract class Policy<TResource, TUser = CurrentUser> {
     this.resource = resource
   }
 }
-
-/** A policy's action names: its public methods that take nothing and return a boolean. */
-export type ActionOf<TPolicy> = {
-  [K in keyof TPolicy]: TPolicy[K] extends () => boolean ? K : never
-}[keyof TPolicy] &
-  string
-
-/** Whether the policy allows the action. Only a method that returns exactly `true` allows. */
-export function can<TPolicy extends object>(policy: TPolicy, action: ActionOf<TPolicy>): boolean {
-  // Only a string names an action, and never a name every object inherits
-  // (constructor, toString, __proto__, ...). Checking the type first also
-  // means the key is the same string when it is checked and when it is read.
-  if (typeof action !== 'string' || action in Object.prototype) return false
-  const method: unknown = (policy as Record<string, unknown>)[action]
-  return typeof method === 'function' && method.call(policy) === true
-}
-
-/** Throws NotAuthorizedError unless `can(policy, action)`. */
-export function authorize<TPolicy extends object>(policy: TPolicy, action: ActionOf<TPolicy>): void {
-  if (!can(policy, action)) {
-    throw new NotAuthorizedError(policy.constructor?.name || 'Object', String(action))
-  }
-}
-
-export class NotAuthorizedError extends Error {
-  override readonly name: 'NotAuthorizedError' = 'NotAuthorizedError'
-  /** The policy's class name. */
-  readonly policy: string
-  readonly action: string
-
-  constructor(policy: string, action: string) {
-    super(`${policy} does not allow ${action}`)
-    this.policy = policy
-    this.action = action
-  }
-}

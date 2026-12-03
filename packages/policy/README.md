@@ -23,7 +23,7 @@ The declarations need TypeScript 5.4 or newer.
 Write a policy for a resource. The base class stores the user and the resource; each method you add is an action.
 
 ```ts
-import { CurrentUser, Policy, authorize } from '@blocks/policy'
+import { CurrentUser, Policy } from '@blocks/policy'
 
 interface Post {
   id: string
@@ -40,15 +40,20 @@ class PostPolicy extends Policy<Post> {
 }
 ```
 
-Build the current user from data you already have, such as the session, then ask:
+Build the current user from data you already have, such as the session, then ask by calling the action:
 
 ```ts
 const user = new CurrentUser({ id: session.userId, role: session.role })
 const policy = new PostPolicy(user, post)
 
-policy.update()               // boolean, for rendering
-authorize(policy, 'destroy')  // throws NotAuthorizedError, for the server
+if (policy.update()) {
+  // render the edit button
+}
+
+if (!policy.destroy()) throw new ForbiddenError()  // your app's own error, turned into a 403 in one place
 ```
+
+An action only returns a boolean; your code's `if` is what renders or refuses. The library has no error class of its own, so throw your app's.
 
 Test a policy by constructing it. There is nothing to mock:
 
@@ -67,7 +72,7 @@ test('only the author can update a post', () => {
 
 ## API
 
-The package exports three classes (`Policy`, `CurrentUser`, `NotAuthorizedError`), two functions (`can`, `authorize`) and two types (`ActionOf`, `CurrentUserData`). Nothing else.
+The package exports two classes (`Policy`, `CurrentUser`) and one type (`CurrentUserData`). Nothing else.
 
 ### `Policy<TResource, TUser = CurrentUser>`
 
@@ -81,7 +86,7 @@ abstract class Policy<TResource, TUser = CurrentUser> {
 
 The base class for a policy. Extend it once per resource and add one method per action. The constructor takes the user first and the resource second and keeps both as `this.user` and `this.resource`. They are protected, so code outside the policy cannot reach them through it.
 
-An action is a public method that takes no arguments and returns a boolean. Decide from data the caller has already loaded; an action is synchronous on purpose. Private helpers and methods that take arguments are fine, but they are not actions, so `can` and `authorize` will not accept their names.
+An action is a public method that returns a boolean, and you ask a policy by calling it: `policy.update()`. Decide from data the caller has already loaded and keep actions synchronous. An `async` action returns a Promise, which is always truthy; TypeScript rejects a Promise used directly as an `if` condition, but not every use of one, so resolve data first and then decide. Private helpers are fine; code outside the policy cannot call them.
 
 The resource type comes first so the common case names only the resource: `Policy<Post>`. The user type defaults to `CurrentUser`. It is unconstrained, so an app whose actor is something else entirely, such as `{ user, organization, membership }`, passes its own type: `Policy<Workspace, Actor>`.
 
@@ -149,60 +154,9 @@ interface CurrentUserData<TRole extends string = string, TFlag extends string = 
 
 What `CurrentUser`'s constructor takes. `flags` holds the feature flags the caller already resolved; a flag that is missing is off.
 
-### `can(policy, action)`
-
-```ts
-function can<TPolicy extends object>(policy: TPolicy, action: ActionOf<TPolicy>): boolean
-```
-
-Whether the policy allows the action. It denies by default: it returns `true` only when `policy[action]` is a function and calling it on the policy returns exactly `true`. Everything else is `false`, including:
-
-- a name the policy does not have, or a property that is not a function;
-- a method that returns a truthy value that is not `true`, such as `1` or `'yes'`;
-- an `async` method, whose Promise is truthy but is not `true`;
-- a name every object inherits, such as `constructor`, `toString`, `valueOf`, `hasOwnProperty` or `__proto__`. These return `false` and never throw;
-- an action that is not a string, such as a symbol, which only code TypeScript does not check can pass.
-
-That is the reason to call `can` rather than the method itself: `if (policy.archive())` on an `async` method is always taken, while `can` refuses it, and TypeScript refuses the name too.
-
-`can` does not catch. If the action throws, the error reaches the caller unchanged.
-
-### `authorize(policy, action)`
-
-```ts
-function authorize<TPolicy extends object>(policy: TPolicy, action: ActionOf<TPolicy>): void
-```
-
-Returns nothing when `can(policy, action)` is true and throws `NotAuthorizedError` otherwise. Use it on the server, where a denial should stop the request; map the error to a 403 in one place. Like `can`, it does not catch errors thrown by the action.
-
-### `NotAuthorizedError`
-
-```ts
-class NotAuthorizedError extends Error {
-  readonly name: 'NotAuthorizedError'
-  readonly policy: string
-  readonly action: string
-  constructor(policy: string, action: string)
-}
-```
-
-What `authorize` throws. `policy` is the policy's class name and `action` is the action that was denied; the message names both. It never holds the user or the resource, so it is safe to log and to serialize. Both `instanceof Error` and `instanceof NotAuthorizedError` hold.
-
-The class name comes from the policy's constructor. If your bundler renames classes, `policy` holds the renamed name.
-
-### `ActionOf<TPolicy>`
-
-```ts
-type ActionOf<TPolicy> = {
-  [K in keyof TPolicy]: TPolicy[K] extends () => boolean ? K : never
-}[keyof TPolicy] & string
-```
-
-The action names of a policy: its public methods that take nothing and return a boolean. For `PostPolicy` above it is `'update' | 'destroy'`. It leaves out `user` and `resource` (they are protected), private and protected methods, methods with a required parameter, `async` methods and properties that are not functions. `can` and `authorize` take it as their second argument, so a misspelled action is a compile error.
-
 ## What is not here
 
-Role and flag names belong to your app and come in as type parameters. Organizations, memberships and several roles per user extend `CurrentUser` or replace it with your own user type. There are no async actions (resolve first, then decide), no scopes or policy registry, no React components and no denial reasons: a boolean is the contract.
+Role and flag names belong to your app and come in as type parameters. Organizations, memberships and several roles per user extend `CurrentUser` or replace it with your own user type. Nothing names an action by string and there is no error class: call the action, and throw your app's own error when it returns false. There are no async actions (resolve first, then decide), no scopes or policy registry, no React components and no denial reasons: a boolean is the contract.
 
 ## Prior art
 

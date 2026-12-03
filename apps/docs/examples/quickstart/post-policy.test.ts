@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
-import { CurrentUser, NotAuthorizedError } from '@blocks/policy'
-import { deletePost, PostPolicy, showEditButton } from './post-policy'
+import { CurrentUser } from '@blocks/policy'
+import { deletePost, ForbiddenError, PostPolicy, showEditButton } from './post-policy'
 
 const post = { id: 'p1', authorId: 'u1' }
 const author = new CurrentUser({ id: 'u1', role: 'member' })
@@ -23,8 +23,8 @@ test('the Edit button follows update', () => {
   expect(showEditButton({ userId: 'u2', role: 'member' }, post)).toBe(false)
 })
 
-test('deleting a post throws NotAuthorizedError unless the user is an admin', () => {
+test('deleting a post throws ForbiddenError unless the user is an admin', () => {
   expect(() => deletePost({ userId: 'u3', role: 'admin' }, post)).not.toThrow()
-  expect(() => deletePost({ userId: 'u1', role: 'member' }, post)).toThrow(NotAuthorizedError)
-  expect(() => deletePost({ userId: 'u1', role: 'member' }, post)).toThrow('PostPolicy does not allow destroy')
+  expect(() => deletePost({ userId: 'u1', role: 'member' }, post)).toThrow(ForbiddenError)
+  expect(() => deletePost({ userId: 'u2', role: 'member' }, post)).toThrow(ForbiddenError)
 })

@@ -1,4 +1,4 @@
-import { CurrentUser, Policy, authorize } from '@blocks/policy'
+import { CurrentUser, Policy } from '@blocks/policy'
 
 export interface Post {
   id: string
@@ -25,9 +25,12 @@ export function showEditButton(session: Session, post: Post) {
   return new PostPolicy(user, post).update()
 }
 
-/** The server's check before deleting: throws NotAuthorizedError when denied. */
+/** Your app's own error for a denied request. The library has none. */
+export class ForbiddenError extends Error {}
+
+/** The server's check before deleting: throws ForbiddenError when denied. */
 export function deletePost(session: Session, post: Post) {
   const user = new CurrentUser({ id: session.userId, role: session.role })
-  authorize(new PostPolicy(user, post), 'destroy')
+  if (!new PostPolicy(user, post).destroy()) throw new ForbiddenError()
   // ...delete the post
 }

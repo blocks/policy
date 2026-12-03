@@ -94,7 +94,7 @@ test('/mcp lists its tools and returns a page', async ({ baseURL, request }) => 
     expect(tools.map((tool) => tool.name).sort()).toEqual(['get_doc', 'search_docs'])
     expect(tools.every((tool) => tool.annotations?.readOnlyHint)).toBe(true)
 
-    const search = await client.callTool({ name: 'search_docs', arguments: { query: 'NotAuthorizedError', limit: 5 } })
+    const search = await client.callTool({ name: 'search_docs', arguments: { query: 'CurrentUserData', limit: 5 } })
     const { results } = search.structuredContent as { results: { title: string; uri: string; url: string }[] }
     expect(results.length).toBeGreaterThan(0)
     expect(results.map((result) => result.uri)).toContain('blocks://policy/reference/api')

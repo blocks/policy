@@ -40,7 +40,7 @@ const searchInput = z.object({
     .min(1)
     .max(200)
     .describe(
-      'Words to find, e.g. `authorize`, `hasFlag` or `async action`. Every word must match; matching is case-insensitive and by substring. Use a few distinctive words, not a sentence.',
+      'Words to find, e.g. `isOwner`, `hasFlag` or `async action`. Every word must match; matching is case-insensitive and by substring. Use a few distinctive words, not a sentence.',
     ),
   limit: z.number().int().min(1).max(20).default(8).describe('How many results to return, best first. Defaults to 8.'),
 })

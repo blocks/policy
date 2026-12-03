@@ -15,21 +15,21 @@ Keeping every rule for a resource in one class means one file answers "who can d
 
 ## One method per action
 
-An action is a public method that takes no arguments and returns a boolean. Name it after what the user wants to do: `view`, `update`, `publish`, `archive`. The type `ActionOf<ArticlePolicy>` is the union of those names, and `can` and `authorize` accept only those, so a misspelled action is a compile error.
+An action is a public method that returns a boolean, and you ask a policy by calling it: `policy.update()`. Name it after what the user wants to do: `view`, `update`, `publish`, `archive`. Because the question is a method call, TypeScript checks the name, and a misspelled action such as `policy.udpate()` is a compile error.
 
 <Example src="writing-policies/article-policy.ts" title="A policy with several actions" />
 
 Three habits keep this policy readable:
 
 - **Deny conditions come first.** `update`, `publish` and `archive` each start with `if (this.resource.archived) return false`. The reasons to say no are at the top, one per line, and the rule that grants access is the last line.
-- **Shared checks are private helpers.** `isAuthor` and `isEditor` give a name to a check that several actions use. They are not actions: private and protected methods are left out of `ActionOf`, so `can(policy, 'isEditor')` does not compile.
+- **Shared checks are private helpers.** `isAuthor` and `isEditor` give a name to a check that several actions use. They are not actions: code outside the policy cannot call a private or protected method, so `policy.isEditor()` does not compile.
 - **Actions can call each other.** An action is an ordinary method. When one action requires everything another does, start it with that check, such as `if (!this.view()) return false`.
 
-A method with a required parameter is fine as a helper, but it is not an action: `can` and `authorize` call an action with no arguments, so `ActionOf` leaves such a method out.
+An action takes no arguments. Everything it decides from is the user and the resource the policy was built with, so a call site asks the same question the same way everywhere. When a decision needs another value, make it part of the resource.
 
 ## Decide from data you already have
 
-Actions are synchronous. Load what the decision needs before you build the policy, and pass it in as the resource or on the user. An `async` action does not work: its result is a Promise, which `can` never treats as `true`. [Enforcing](/guides/enforcing#resolve-first-then-decide) shows what goes wrong and the fix.
+Actions are synchronous. Load what the decision needs before you build the policy, and pass it in as the resource or on the user. An `async` action does not work: its result is a Promise, which is always truthy, so `if (policy.view())` would allow everyone. [Enforcing](/guides/enforcing#resolve-first-then-decide) shows what goes wrong and the fix.
 
 Sometimes the resource is not a database row but the answers to a few questions about one: did this user start the export, does the export belong to a team, does the user administer that team. Make those answers the resource. Each is a boolean or an id the server looked up, never a value taken from the request.
 

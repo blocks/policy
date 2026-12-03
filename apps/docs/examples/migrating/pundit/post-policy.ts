@@ -1,4 +1,4 @@
-import { can, Policy } from '@blocks/policy'
+import { Policy } from '@blocks/policy'
 
 interface User {
   id: number
@@ -24,5 +24,5 @@ const user = { id: 1, isAdmin: false }
 const post = { id: 11, userId: 1 }
 const postPolicy = new PostPolicy(user, post)
 
-export const canEdit = can(postPolicy, 'edit') // true
-export const canDestroy = can(postPolicy, 'destroy') // false
+export const canEdit = postPolicy.edit() // true
+export const canDestroy = postPolicy.destroy() // false

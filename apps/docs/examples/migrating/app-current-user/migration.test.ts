@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { authorize, can, CurrentUser as BaseCurrentUser, NotAuthorizedError } from '@blocks/policy'
+import { CurrentUser as BaseCurrentUser } from '@blocks/policy'
 import { CurrentUser } from './current-user'
 import { ReportPolicy } from './report-policy'
 
@@ -22,11 +22,6 @@ test('existing policies decide as before', () => {
   expect(new ReportPolicy(stranger, { ...report, shared: true }).view()).toBe(true)
   expect(new ReportPolicy(owner, report).export()).toBe(true)
   expect(new ReportPolicy(unverified, report).export()).toBe(false)
-})
-
-test('and gain can and authorize', () => {
-  expect(can(new ReportPolicy(owner, report), 'export')).toBe(true)
-  expect(() => authorize(new ReportPolicy(stranger, report), 'view')).toThrow(NotAuthorizedError)
 })
 
 test('isOwner now refuses a missing owner', () => {

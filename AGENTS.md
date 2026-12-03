@@ -28,15 +28,14 @@ Run `bun run verify` on the final SHA before calling a milestone done.
 
 | Export | Kind |
 | --- | --- |
-| `Policy`, `CurrentUser`, `NotAuthorizedError` | classes |
-| `can`, `authorize` | functions |
-| `ActionOf`, `CurrentUserData` | types |
+| `Policy`, `CurrentUser` | classes |
+| `CurrentUserData` | type |
 
 - Nothing else is exported. Adding an export, an option or a behavior is the owner's decision, not a detail of a change.
 - No `dependencies`, no `peerDependencies`, no install scripts, no `engines`. `devDependencies` are `typescript` and `@types/bun` only.
 - No globals, no registry, no side effects on import (`"sideEffects": false`).
 - The source is one file, `src/index.ts`, built with `lib: ["es2022"]` and `types: []` so nothing from DOM, Node or Bun can leak in. It stays within TypeScript's erasable syntax: no enums, no parameter properties, no namespaces.
-- `can` allows only when the action is a method that returns exactly `true`; everything else denies. `NotAuthorizedError` carries the policy's class name and the action, never the user or the resource.
+- An action is a method on the policy class, and a caller asks by calling it: `policy.update()`. Nothing names an action by string, and the library throws no error of its own; an app throws its own error when an action returns false.
 - The entry stays under 1 kB minified and gzipped. `scripts/check-dist.mjs` enforces the exports, the manifest and the budget under both Node and Bun.
 - The package `README.md` is the quickstart plus the full API, because it is what an agent finds in `node_modules`. Keep it in step with the source. Notes for the next version go under `## Unreleased` in `packages/policy/CHANGELOG.md`.
 

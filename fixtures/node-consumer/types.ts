@@ -1,14 +1,6 @@
 // Typechecked against the installed package's declarations, once with
 // moduleResolution "nodenext" and once with "bundler". Never run.
-import {
-  type ActionOf,
-  authorize,
-  CurrentUser,
-  type CurrentUserData,
-  can,
-  NotAuthorizedError,
-  Policy,
-} from "@blocks/policy";
+import { CurrentUser, type CurrentUserData, Policy } from "@blocks/policy";
 
 interface Post {
   authorId: string | null;
@@ -37,21 +29,15 @@ user.hasFlag("any-flag");
 
 const post: Post = { authorId: "u1" };
 const policy = new PostPolicy(user, post);
-const allowed: boolean = can(policy, "update");
-authorize(policy, "destroy");
-
-type PostAction = ActionOf<PostPolicy>;
-const actions: PostAction[] = ["update", "destroy"];
-// @ts-expect-error an async method is not an action
-const asyncAction: PostAction = "publish";
-// @ts-expect-error a method with a required parameter is not an action
-const parameterAction: PostAction = "share";
-// @ts-expect-error protected fields are not actions
-const userAction: PostAction = "user";
+const allowed: boolean = policy.update();
+const pending: Promise<boolean> = policy.publish();
+const shared: boolean = policy.share("u2");
+// @ts-expect-error the user is protected
+policy.user;
+// @ts-expect-error the resource is protected
+policy.resource;
 // @ts-expect-error a misspelled action does not compile
-can(policy, "updaet");
-// @ts-expect-error a misspelled action does not compile
-authorize(policy, "destory");
+policy.updaet();
 
 // A typed user, extended with a field.
 type Role = "teacher" | "school_admin";
@@ -89,14 +75,9 @@ class SchoolPolicy extends AppPolicy<School> {
 }
 
 const school: School = { id: "s1" };
-const managed: boolean = can(new SchoolPolicy(teacher, school), "manage");
+const managed: boolean = new SchoolPolicy(teacher, school).manage();
 
 // A subclass instance is accepted by a policy declared with the default user.
-const asDefault = new PostPolicy(teacher, post);
-authorize(asDefault, "update");
+const asDefault: boolean = new PostPolicy(teacher, post).update();
 
-// NotAuthorizedError carries names only.
-const error = new NotAuthorizedError("PostPolicy", "destroy");
-const fields: [Error, "NotAuthorizedError", string, string] = [error, error.name, error.policy, error.action];
-
-export { actions, allowed, asyncAction, fields, managed, parameterAction, userAction };
+export { allowed, asDefault, managed, pending, shared };

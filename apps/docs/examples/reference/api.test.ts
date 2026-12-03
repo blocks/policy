@@ -1,58 +1,34 @@
 // Claims on the API page that the package's own tests do not pin exactly.
 import { expect, test } from 'bun:test'
-import { type ActionOf, authorize, CurrentUser, can, NotAuthorizedError, Policy } from '@blocks/policy'
+import { CurrentUser, type CurrentUserData, Policy } from '@blocks/policy'
 import { PostPolicy } from '../quickstart/post-policy'
 
-type Equal<A, B> = (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false
-const assertType = <T extends true>(_value: T) => {}
-
 const user = new CurrentUser({ id: 'u1', role: 'member' })
+const post = { id: 'p1', authorId: 'u1' }
 
-test("ActionOf<PostPolicy> is 'update' | 'destroy'", () => {
-  assertType<Equal<ActionOf<PostPolicy>, 'update' | 'destroy'>>(true)
+test('every public method on a policy is one you wrote', () => {
+  expect(Object.getOwnPropertyNames(Policy.prototype)).toEqual(['constructor'])
+  expect(Object.getOwnPropertyNames(PostPolicy.prototype).sort()).toEqual(['constructor', 'destroy', 'update'])
 })
 
-test('a name on Object.prototype denies even when the policy class defines it', () => {
-  class Redefined extends Policy<null> {
-    override hasOwnProperty() {
-      return true
-    }
-    override isPrototypeOf() {
-      return true
-    }
-    override propertyIsEnumerable() {
-      return true
-    }
-  }
-  const policy = new Redefined(user, null)
-  for (const name of ['hasOwnProperty', 'isPrototypeOf', 'propertyIsEnumerable'] as const) {
-    expect(policy[name]()).toBe(true)
-    expect(can(policy, name)).toBe(false)
-    expect(() => authorize(policy, name)).toThrow(NotAuthorizedError)
-  }
+test('the user and the resource are not readable from outside the policy', () => {
+  const policy = new PostPolicy(user, post)
+  // @ts-expect-error user is protected
+  policy.user
+  // @ts-expect-error resource is protected
+  policy.resource
+  expect(policy.update()).toBe(true)
 })
 
-test('the message is exactly "<policy> does not allow <action>"', () => {
-  let caught: unknown
-  try {
-    authorize(new PostPolicy(user, { id: 'p1', authorId: 'u2' }), 'update')
-  } catch (error) {
-    caught = error
-  }
-  expect(caught).toBeInstanceOf(NotAuthorizedError)
-  expect((caught as NotAuthorizedError).message).toBe('PostPolicy does not allow update')
-  expect(new NotAuthorizedError('InvoicePolicy', 'refund').message).toBe('InvoicePolicy does not allow refund')
-})
-
-test('a function-valued property counts as a method, and an optional parameter keeps a method an action', () => {
-  class Shapes extends Policy<null> {
-    publish = () => true
-    preview(draft?: boolean) {
-      return draft !== true
+test('an instance of a CurrentUser subclass is accepted where the default user is declared', () => {
+  class TeamUser extends CurrentUser<'member' | 'admin'> {
+    readonly teamId: string
+    constructor(data: CurrentUserData<'member' | 'admin'> & { teamId: string }) {
+      super(data)
+      this.teamId = data.teamId
     }
   }
-  assertType<Equal<ActionOf<Shapes>, 'publish' | 'preview'>>(true)
-  const policy = new Shapes(user, null)
-  expect(can(policy, 'publish')).toBe(true)
-  expect(can(policy, 'preview')).toBe(true)
+  const teamUser = new TeamUser({ id: 'u1', role: 'member', teamId: 't1' })
+  expect(new PostPolicy(teamUser, post).update()).toBe(true)
+  expect(new PostPolicy(teamUser, post).destroy()).toBe(false)
 })

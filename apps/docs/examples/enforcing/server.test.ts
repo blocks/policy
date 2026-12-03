@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
 import { CurrentUser } from '@blocks/policy'
 import type { Post } from '../quickstart/post-policy'
-import { deletePostRoute, withAuthorization } from './server'
+import { deletePostRoute, ForbiddenError, withForbidden } from './server'
 
 const admin = new CurrentUser({ id: 'u3', role: 'admin' })
 const author = new CurrentUser({ id: 'u1', role: 'member' })
@@ -30,9 +30,16 @@ test('a missing post is a 404 before any policy runs', async () => {
   expect((await deletePostRoute(posts())(request('p9'), author)).status).toBe(404)
 })
 
+test('a ForbiddenError thrown anywhere in a handler is a 403', async () => {
+  const route = withForbidden(async () => {
+    throw new ForbiddenError()
+  })
+  expect((await route(request('p1'), admin)).status).toBe(403)
+})
+
 test('other errors are not turned into a 403', async () => {
   const failure = new Error('database down')
-  const route = withAuthorization(async () => {
+  const route = withForbidden(async () => {
     throw failure
   })
   await expect(route(request('p1'), admin)).rejects.toBe(failure)

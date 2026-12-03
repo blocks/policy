@@ -8,7 +8,7 @@ export interface Actor {
   membership: Membership | null
 }
 
-/** The helpers the old base class had, now in the app. Protected, so they are not actions. */
+/** The helpers the old base class had, now in the app. Protected, so code outside the policy cannot call them. */
 export abstract class OrganizationPolicy<TResource> extends Policy<TResource, Actor> {
   protected get membership() {
     return this.user.membership

@@ -1,21 +1,17 @@
 export const metadata = {
   title: 'API',
-  description: 'Everything @blocks/policy exports, with signatures and edge cases: Policy, CurrentUser, CurrentUserData, ActionOf, can, authorize and NotAuthorizedError.',
+  description: 'Everything @blocks/policy exports, with signatures and edge cases: Policy, CurrentUser and CurrentUserData.',
 }
 
 # API
 
-`@blocks/policy` exports three classes, two functions and two types, and nothing else. Importing it has no side effects: it adds no globals and keeps no registry.
+`@blocks/policy` exports two classes and one type, and nothing else. Importing it has no side effects: it adds no globals and keeps no registry.
 
 | Export | Kind | What it is |
 | --- | --- | --- |
 | `Policy` | class | The base class for a policy: one per resource, constructed with `(user, resource)`. |
 | `CurrentUser` | class | Who is acting: an `id`, one `role` and the resolved `flags`, with `hasRole`, `isOwner` and `hasFlag`. |
 | `CurrentUserData` | type | What `CurrentUser`’s constructor takes. |
-| `ActionOf` | type | A policy’s action names: its public methods that take nothing and return a boolean. |
-| `can` | function | Whether a policy allows an action. Only a method that returns exactly `true` allows. |
-| `authorize` | function | Throws `NotAuthorizedError` unless `can` allows the action. |
-| `NotAuthorizedError` | class | What `authorize` throws. It carries the policy’s class name and the action, never the user or the resource. |
 
 The signature under each heading is the package’s published type declaration, without its comments. The type declarations need TypeScript 5.4 or newer.
 
@@ -36,7 +32,7 @@ The base class for a policy. Extend it once per resource and add one method per 
 - `TUser` defaults to `CurrentUser`. It has no constraint: pass your own type, such as `{ user, organization, membership }`, for an actor that is not a `CurrentUser`. An instance of a `CurrentUser` subclass is accepted where the default is declared.
 - `Policy` adds no methods of its own. Every public method on a policy is one you wrote.
 
-An action is a public method that takes no arguments and returns a boolean. Actions are synchronous: decide from data the caller already loaded. See [Writing policies](/guides/writing-policies).
+An action is a public method you add that returns a boolean, and you ask a policy by calling it: `policy.update()`. Keep actions synchronous and decide from data the caller already loaded; an `async` action returns a Promise, which is always truthy. See [Writing policies](/guides/writing-policies) and [Enforcing](/guides/enforcing).
 
 ## `CurrentUser`
 
@@ -73,69 +69,3 @@ interface CurrentUserData<TRole extends string = string, TFlag extends string = 
 ```
 
 What `CurrentUser`’s constructor takes. `flags` holds the feature flags the caller already resolved; a flag that is missing is off. A subclass of `CurrentUser` usually extends this interface with its own fields.
-
-## `ActionOf`
-
-```ts
-type ActionOf<TPolicy> = {
-  [K in keyof TPolicy]: TPolicy[K] extends () => boolean ? K : never
-}[keyof TPolicy] & string
-```
-
-A policy’s action names: the public members that can be called with no arguments and return a boolean. For the Quickstart’s `PostPolicy` it is `'update' | 'destroy'`.
-
-It leaves out:
-
-- `user` and `resource`, and every other private or protected member;
-- methods with a required parameter (a method whose parameters are all optional is an action);
-- `async` methods, because they return a Promise;
-- methods that return something other than a boolean, and properties that are not functions.
-
-`can` and `authorize` take `ActionOf<TPolicy>` as their second argument, so a misspelled action is a compile error. Use it to type data that names actions, such as a menu.
-
-## `can`
-
-```ts
-function can<TPolicy extends object>(policy: TPolicy, action: ActionOf<TPolicy>): boolean
-```
-
-Whether the policy allows the action. It denies by default: it returns `true` only when `policy[action]` is a function and calling it on the policy returns exactly `true`. Everything else is `false`:
-
-- a name the policy does not have, or a property that is not a function;
-- a method that returns a truthy value that is not `true`, such as `1`, `'yes'` or an object;
-- an `async` method, even one that resolves to `true`, because a Promise is not `true`;
-- any name found on `Object.prototype`, such as `toString`, `valueOf`, `hasOwnProperty`, `__proto__` and `constructor`, even when the policy class defines a method with that name. These return `false` and never throw;
-- an action that is not a string, such as a symbol, which only code TypeScript does not check can pass.
-
-`can` does not catch. If the action throws, the error reaches the caller unchanged.
-
-A property whose value is a function, such as `publish = () => true`, counts as a method.
-
-## `authorize`
-
-```ts
-function authorize<TPolicy extends object>(policy: TPolicy, action: ActionOf<TPolicy>): void
-```
-
-Returns nothing when `can(policy, action)` is `true`, and throws `NotAuthorizedError` otherwise. It denies in exactly the cases `can` does. Like `can`, it does not catch: an error thrown by the action reaches the caller as it is, not as a `NotAuthorizedError`.
-
-Use it on the server, right before the work it protects, and turn `NotAuthorizedError` into a 403 in one place. See [Enforcing](/guides/enforcing).
-
-## `NotAuthorizedError`
-
-```ts
-class NotAuthorizedError extends Error {
-  readonly name: 'NotAuthorizedError'
-  readonly policy: string
-  readonly action: string
-  constructor(policy: string, action: string)
-}
-```
-
-What `authorize` throws.
-
-- `policy` is the policy’s class name and `action` is the action that was denied.
-- `message` is `"<policy> does not allow <action>"`, such as `PostPolicy does not allow destroy`.
-- `name` is `'NotAuthorizedError'`. Both `instanceof Error` and `instanceof NotAuthorizedError` hold.
-- It never holds the user or the resource, and has no `cause`, so it is safe to log and to serialize.
-- The class name comes from the policy’s constructor. If your bundler renames classes when it minifies, `policy` holds the renamed name.

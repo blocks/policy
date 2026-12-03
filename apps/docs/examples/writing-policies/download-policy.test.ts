@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { CurrentUser, can } from '@blocks/policy'
+import { CurrentUser } from '@blocks/policy'
 import { DownloadPolicy, downloadPolicyFor, type FileExport, type Lookups } from './download-policy'
 
 const user = new CurrentUser({ id: 'u1', role: 'member' })
@@ -34,12 +34,12 @@ test('downloadPolicyFor resolves the facts, then the policy decides', async () =
   const systemExport: FileExport = { id: 'e2', startedBy: 'u9', teamId: null }
 
   const admin = lookups({ t1: ['u1'] }, [])
-  expect(can(await downloadPolicyFor(user, teamExport, admin), 'download')).toBe(true)
-  expect(can(await downloadPolicyFor(user, systemExport, admin), 'download')).toBe(false)
+  expect((await downloadPolicyFor(user, teamExport, admin)).download()).toBe(true)
+  expect((await downloadPolicyFor(user, systemExport, admin)).download()).toBe(false)
   // No team, no team lookup.
   expect(admin.calls).toEqual(['isTeamAdmin u1 t1', 'isSupportStaff u1', 'isSupportStaff u1'])
 
-  expect(can(await downloadPolicyFor(user, systemExport, lookups({}, ['u1'])), 'download')).toBe(true)
+  expect((await downloadPolicyFor(user, systemExport, lookups({}, ['u1']))).download()).toBe(true)
   const started: FileExport = { ...systemExport, startedBy: 'u1' }
-  expect(can(await downloadPolicyFor(user, started, lookups({}, [])), 'download')).toBe(true)
+  expect((await downloadPolicyFor(user, started, lookups({}, []))).download()).toBe(true)
 })

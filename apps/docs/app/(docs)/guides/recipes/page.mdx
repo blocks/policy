@@ -1,6 +1,6 @@
 export const metadata = {
   title: 'Recipes',
-  description: 'Code to copy: policies inside an organization with membership roles, a user with several roles, and a small <Can> component for React.',
+  description: 'Code to copy: policies inside an organization with membership roles, a user with several roles, and rendering React controls from the booleans a policy returns.',
 }
 
 # Recipes
@@ -14,7 +14,7 @@ In a multi-tenant app, a user acts inside one organization at a time, and their 
 <Example src="recipes/organization.ts" title="Policies inside an organization" />
 
 - `Member` is a `CurrentUser` whose `role` is the membership role and which knows its `organizationId`. Build it after you have looked up the membership. A user with no membership in the organization has no `Member`; turn the request away before any policy runs.
-- `OrganizationPolicy` holds the checks every organization resource shares. `inOrganization` is the first deny condition: a member of one organization gets nothing on another organization's resources, whatever their role. The helpers are protected, so they are not actions.
+- `OrganizationPolicy` holds the checks every organization resource shares. `inOrganization` is the first deny condition: a member of one organization gets nothing on another organization's resources, whatever their role. The helpers are protected, so code outside the policy cannot call them.
 - `InvoicePolicy` reads like any other policy, with its own deny conditions first.
 
 If your app already has user, organization and membership models and would rather pass them as they are, use your own user type instead. [The current user](/guides/current-user#using-a-different-user-type) shows that shape.
@@ -27,14 +27,12 @@ If your app already has user, organization and membership models and would rathe
 
 `hasRole` is `true` when the user holds any of the roles you pass, as with `CurrentUser`. `hasEveryRole` is for the actions that need all of them: publishing a sponsored article here needs both editor and billing. Both are `false` when called with no roles, and `isOwner` refuses a missing owner the same way `CurrentUser.isOwner` does.
 
-## A Can component
+## Conditional rendering
 
-`@blocks/policy` has no React dependency, so it ships no components. This one renders its children when the policy allows the action, and an optional fallback when it does not:
+`@blocks/policy` has no React dependency and ships no components, and a component needs none: an action returns a boolean, so render from it the way you render from any boolean.
 
-<Example src="recipes/can.tsx" title="Can" />
+<Example src="recipes/post-actions.tsx" title="Rendering from a policy's booleans" />
 
-It uses `can`, so it allows only an action that returns exactly `true`, and `action` is typed as `ActionOf` the policy you pass: a misspelled action does not compile. Using it:
+`PostActions` calls `policy.update()` and `policy.destroy()` where it renders, with `&&` for a control that appears or not and a ternary for one with a fallback. `PostActionsFromProps` takes the booleans as props instead.
 
-<Example src="recipes/post-actions.tsx" title="Using Can" />
-
-A policy is a class instance, so React cannot pass it from a Server Component to a Client Component as a prop. Render `<Can>` where the policy is built, or compute booleans there and pass those. Hiding a button does not protect anything on its own: the server still calls `authorize`, as [Enforcing](/guides/enforcing) shows.
+A policy is a class instance, so React cannot pass it from a Server Component to a Client Component as a prop. Call the actions where the policy is built and pass the booleans, as `postPermissions` in [Enforcing](/guides/enforcing#when-rendering-booleans) does. Hiding a button does not protect anything on its own: the server still calls the action and refuses the request, as [Enforcing](/guides/enforcing#on-the-server-call-the-action-and-throw) shows.

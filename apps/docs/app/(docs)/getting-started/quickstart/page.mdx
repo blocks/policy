@@ -36,11 +36,11 @@ The user is a `CurrentUser`: an id, one role, and any feature flags you have alr
 There are two places to ask a policy, and the example has one of each.
 
 - **When you render**, call the action for a boolean. `showEditButton` returns `policy.update()`, and the page shows the Edit button only when it is `true`.
-- **On the server**, before doing the work, call `authorize(policy, 'destroy')`. It returns nothing when the action allows and throws `NotAuthorizedError` when it does not, so `deletePost` never reaches the delete for anyone but an admin.
+- **On the server**, before doing the work, call the action and stop when it returns `false`. `deletePost` calls `destroy()` and throws `ForbiddenError` when it returns `false`, so it never reaches the delete for anyone but an admin. `ForbiddenError` is the example's own: the library has no error class, so throw your app's.
 
-`authorize` takes the action's name as a string, and TypeScript only accepts the names of the policy's actions: `authorize(policy, 'destory')` does not compile.
+An action only returns a boolean. Calling it changes nothing by itself: the `if` around it is what hides the button or stops the request.
 
-Hiding a button is for the person using the page. The server check is the one that protects the data, so make it on every request that changes something. [Enforcing](/guides/enforcing) shows how to turn `NotAuthorizedError` into a 403.
+Hiding a button is for the person using the page. The server check is the one that protects the data, so make it on every request that changes something. [Enforcing](/guides/enforcing) shows how to turn your error into a 403 in one place.
 
 ## Test it
 

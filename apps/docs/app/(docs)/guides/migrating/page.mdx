@@ -79,7 +79,7 @@ What changes:
 - `isOwner` accepts `null` and `undefined`, and returns `false` for them and for the empty string. Before, it took only a string, and a user whose id was empty owned every resource whose owner was empty.
 - `this.user` and `this.resource` are `readonly`.
 - Role names can be typed too: extend `CurrentUser<Role, FeatureFlag>` instead of `CurrentUser<string, FeatureFlag>`.
-- You gain `can`, `authorize`, `NotAuthorizedError` and `ActionOf`. Existing calls such as `if (!policy.update())` keep working.
+- Call sites do not change: you still ask a policy by calling its action, as in `if (!policy.update())`.
 - If another service kept its own copy of these two modules because it could not depend on a workspace package, it can depend on `@blocks/policy` for the base classes instead.
 
 ## From a package built on an options object
@@ -141,7 +141,7 @@ After, everything but the resource becomes the policy's user type, an `Actor`, a
 
 <Example src="migrating/options-object/organization-policy.ts" title="organization-policy.ts" />
 
-The policies keep their action bodies. The static helpers go, and call sites use `can`:
+The policies keep their action bodies. The static helpers go, and call sites construct the policy and call the action:
 
 <Example src="migrating/options-object/workspace-policy.ts" title="workspace-policy.ts" />
 
@@ -154,7 +154,7 @@ What changes:
 - The constructor takes two arguments, the actor and then the resource: `new WorkspacePolicy({ user, organization, membership }, workspace)`.
 - `this.user` is the whole actor. A protected `membership` getter keeps `this.membership` working in the helpers; add one for `organization` if your policies read it.
 - The resource no longer has to fit a `Resource` interface with an `id` and an index signature. Any type works.
-- The static methods go. `can(policy, 'delete')` and `authorize(policy, 'delete')` work for every action without writing one per action.
+- The static methods go. Construct the policy and call the action, `new WorkspacePolicy(actor, workspace).delete()`, without writing a helper per action.
 - Policies the package used to ship move into the app with the rest of its rules.
 
 ## From pundit.js
@@ -192,9 +192,9 @@ After:
 What changes:
 
 - `record` becomes `resource`: `this.record.userId` is `this.resource.userId`.
-- There is no `setup`. Delete the constructor; every public method that takes no arguments and returns a boolean is an action.
-- `policy.can('edit')` becomes `can(policy, 'edit')`, or `policy.edit()` for a boolean. `can` returns `true` only when the action returns exactly `true`, and an unknown action is `false`, as before.
+- There is no `setup`. Delete the constructor; each method you add is an action.
+- There is no `can`. Ask by calling the action: `postPolicy.edit()` instead of passing `'edit'` as a string. A misspelled or unknown action is then a compile error rather than `false`.
 - The user and the resource are typed: `Policy<Post, User>`. Your user can stay a plain object, as here.
 - There is no `add` for actions defined at runtime. Write them as methods.
 - There is no `copy`. To ask about another user or record, construct a new policy: `new PostPolicy(otherUser, post)`.
-- No React components are bundled. Replace `When` with the [`<Can>` recipe](/guides/recipes#a-can-component), and `PunditProvider` with passing the policy, or booleans, where you need them.
+- No React components are bundled. Replace `When` with [conditional rendering](/guides/recipes#conditional-rendering) from the action's boolean, `{policy.edit() && <EditButton />}`, and `PunditProvider` with passing the policy, or booleans, where you need them.
