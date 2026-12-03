@@ -1,0 +1,18 @@
+export const metadata = {
+  title: 'API',
+  description: 'Everything @blocks/policy exports: three classes, two functions and two types.',
+}
+
+# API
+
+`@blocks/policy` exports three classes, two functions and two types, and nothing else.
+
+| Export | Kind | What it is |
+| --- | --- | --- |
+| `Policy` | class | The base class for a policy: one per resource, constructed with `(user, resource)`. |
+| `CurrentUser` | class | Who is acting: an `id`, one `role` and the resolved `flags`, with `hasRole`, `isOwner` and `hasFlag`. |
+| `NotAuthorizedError` | class | What `authorize` throws. It carries the policy’s class name and the action, never the user or the resource. |
+| `can` | function | Whether a policy allows an action. Only a method that returns exactly `true` allows. |
+| `authorize` | function | Throws `NotAuthorizedError` unless `can` allows the action. |
+| `ActionOf` | type | A policy’s action names: its public methods that take nothing and return a boolean. |
+| `CurrentUserData` | type | What `CurrentUser`’s constructor takes. |

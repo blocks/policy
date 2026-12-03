@@ -1,0 +1,87 @@
+/* The landing page's code panel, for every code sample. Each class is one of Shiki's CSS-variables theme tokens, colored from the design tokens. */
+
+.block {
+  margin: 0;
+  min-width: 0;
+  border-radius: var(--ds-border-radius-md);
+  background: var(--ds-slate-dark-2);
+  color: var(--ds-slate-dark-12);
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 17px;
+  border-bottom: 1px solid var(--ds-slate-dark-5);
+  font: 13px / 1.5 var(--ds-font-monospace);
+  color: var(--ds-slate-dark-11);
+}
+
+.title {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.title svg {
+  flex: none;
+  stroke-width: 1.7;
+}
+
+.copy {
+  margin-left: auto;
+}
+
+.copy :global(.copy-button) {
+  width: 31px;
+  height: 31px;
+}
+
+.copy svg {
+  stroke-width: 1.7;
+}
+
+.pre {
+  margin: 0;
+  padding: 17px 21px 22px;
+  overflow-x: auto;
+  border-radius: 0 0 var(--ds-border-radius-md) var(--ds-border-radius-md);
+  background: none;
+  font: 13px / 1.65 var(--ds-font-monospace);
+  tab-size: 2;
+}
+
+.pre code {
+  font: inherit;
+}
+
+.pre:focus-visible {
+  outline: 3px solid var(--ds-color-focus-ring);
+  outline-offset: -3px;
+}
+
+.keyword {
+  color: var(--ds-indigo-8);
+}
+
+.string,
+.string-expression {
+  color: var(--ds-green-dark-11);
+}
+
+.constant,
+.function,
+.link {
+  color: var(--ds-indigo-5);
+}
+
+.punctuation {
+  color: var(--ds-slate-dark-11);
+}
+
+.comment {
+  color: var(--ds-slate-dark-9);
+}

@@ -1,0 +1,22 @@
+export const metadata = {
+  title: 'Quickstart',
+  description: 'Install @blocks/policy, write a policy for a resource, and ask it before you render and again on the server.',
+}
+
+# Quickstart
+
+`@blocks/policy` puts authorization in plain classes: one class per resource, one method per action, and every method returns a boolean.
+
+## Install
+
+```sh
+bun add @blocks/policy
+```
+
+The package has no dependencies and runs in Node, Bun, browsers and edge runtimes.
+
+## Write a policy and call it
+
+Extend `Policy` with the resource’s type. The base class keeps the user and the resource as `this.user` and `this.resource`, and each method you add is an action. Call a method for a boolean when you render, and call `authorize` on the server, where it throws `NotAuthorizedError` unless the action allows.
+
+<Example src="quickstart/post-policy.ts" title="A policy for posts" />

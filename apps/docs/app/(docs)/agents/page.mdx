@@ -1,0 +1,47 @@
+export const metadata = {
+  title: 'Using the docs from an agent',
+  description: 'What to give a coding agent so it writes and checks policies with @blocks/policy accurately: the MCP server, llms.txt, or a page’s Markdown.',
+}
+
+# Using the docs from an agent
+
+These docs serve the same pages in forms an agent can use directly. Prefer the MCP server when the agent’s client supports it; otherwise give it `llms.txt` or a page’s Markdown URL. They are alternate interfaces to the same content, not separate documentation.
+
+## What to give your agent
+
+1. **The client supports MCP?** Connect the [MCP server](/agents/mcp) at <DocsUrl path="/mcp" />. The agent searches and reads the docs as tools while it works.
+2. **No MCP, but the agent can fetch URLs?** Give it <DocsUrl path="/llms.txt" />, the index of every page, and let it fetch the pages it needs.
+3. **Need one exact page?** Give it that page’s URL ending in `.md`, or have it request the page with `Accept: text/markdown`.
+
+To tell an agent in one line:
+
+```text
+Write authorization with @blocks/policy. Read its docs through the MCP server at <docs>/mcp, or start at <docs>/llms.txt, and check the API reference before using an export.
+```
+
+Replace `<docs>` with this site’s address, <DocsUrl path="/" />.
+
+## Every interface
+
+| To get | Use |
+| --- | --- |
+| search and retrieval as tools | the [MCP server](/agents/mcp) at `/mcp` |
+| an index of every page | `/llms.txt` |
+| one page as Markdown | the page’s URL with `Accept: text/markdown`, or the same URL ending in `.md` |
+| the docs’ structure | `/sitemap.md` |
+| every page in one file | `/llms-full.txt` |
+
+Given only the docs’ address, an agent can find the rest: the homepage’s Markdown, <DocsUrl path="/index.md" />, lists every interface above.
+
+## What a page gives an agent
+
+A page’s Markdown has the same prose as the HTML page, and every code example as the full text of the file it comes from. Those files are typechecked against `@blocks/policy` and run by the docs’ tests, so an agent that copies an example copies code that works. The package’s own `README.md`, which an agent finds in `node_modules`, has the quickstart and the full API too.
+
+## In this section
+
+- [Markdown and llms.txt](/agents/markdown): content negotiation, `.md` URLs, `llms.txt`, `llms-full.txt` and the docs sitemap.
+- [MCP server](/agents/mcp): connecting a client, the `search_docs` and `get_doc` tools, and `blocks://policy/` resources.
+
+## What the interfaces cover
+
+Every agent interface carries the same pages as the sidebar. They don’t include the package’s source or anything private. All of them are generated from the pages’ own MDX and the nav, so a page added to the docs shows up in each of them, and none can say something its HTML page doesn’t.

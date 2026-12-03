@@ -1,0 +1,167 @@
+/* Docs chrome only. Components get their styles from the package. */
+:root {
+  color-scheme: light dark;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  line-height: 1.5;
+}
+
+body {
+  margin: 0;
+}
+
+.skip-link {
+  position: absolute;
+  left: 0.5rem;
+  top: -3rem;
+  padding: 0.5rem 0.75rem;
+  background: Canvas;
+  color: CanvasText;
+  border: 2px solid currentColor;
+  z-index: 10;
+}
+
+.skip-link:focus {
+  top: 0.5rem;
+}
+
+/* The AppLayout shell, scrolling as a page rather than inside its regions. */
+.docs-shell {
+  height: auto;
+  min-height: 100dvh;
+  overflow: visible;
+}
+
+.docs-topbar {
+  position: sticky;
+  top: 0;
+  gap: 0.75rem;
+}
+
+.docs-content {
+  overflow: visible;
+}
+
+.docs-main {
+  height: auto;
+  overflow: visible;
+  min-width: 0;
+}
+
+.docs-main:focus {
+  outline: none;
+}
+
+.docs-article {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 46rem;
+  padding: 1.5rem;
+}
+
+.docs-sidebar {
+  box-sizing: border-box;
+  padding: 0.5rem;
+}
+
+@media (width >= 48rem) {
+  .docs-sidebar {
+    position: sticky;
+    top: 4rem;
+    height: calc(100dvh - 4rem);
+  }
+}
+
+@media (width < 48rem) {
+  .docs-sidebar {
+    top: 4rem;
+    height: calc(100dvh - 4rem);
+  }
+}
+
+.source-link {
+  display: inline-flex;
+  margin-left: auto;
+  padding: 0.25rem;
+  color: inherit;
+  border-radius: 4px;
+}
+
+.site-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 600;
+  color: inherit;
+  text-decoration: none;
+}
+
+/* The Blocks mark is black line work on white faces; invert it on dark. */
+.blocks-logo {
+  flex: none;
+}
+
+@media (prefers-color-scheme: dark) {
+  .blocks-logo {
+    filter: invert(1);
+  }
+}
+
+pre {
+  overflow-x: auto;
+  padding: 0.75rem 1rem;
+  border-radius: 6px;
+  background: color-mix(in srgb, CanvasText 6%, Canvas);
+}
+
+code {
+  font-family: ui-monospace, Menlo, monospace;
+  font-size: 0.9em;
+}
+
+[data-heading-anchor] {
+  color: inherit;
+  text-decoration: none;
+}
+
+[data-heading-anchor]:hover {
+  text-decoration: underline;
+}
+
+.example {
+  margin: 1.5rem 0;
+  border: 1px solid color-mix(in srgb, CanvasText 15%, transparent);
+  border-radius: 8px;
+}
+
+.docs-code {
+  margin-block: 1.25rem;
+}
+
+/* An MCP client's setup (McpSetup): a caption, then the snippet. */
+.example figcaption {
+  padding: 0.75rem 1rem 0;
+  font-size: 0.875rem;
+}
+
+.example pre {
+  margin: 0.5rem 1rem 1rem;
+}
+
+.pager {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 3rem;
+  padding-top: 1rem;
+  border-top: 1px solid color-mix(in srgb, CanvasText 15%, transparent);
+}
+
+.pager a[rel="next"] {
+  margin-left: auto;
+  text-align: right;
+}
+
+.pager span {
+  display: block;
+  font-size: 0.75rem;
+}

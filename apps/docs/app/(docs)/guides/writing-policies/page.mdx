@@ -1,0 +1,12 @@
+export const metadata = {
+  title: 'Writing policies',
+  description: 'A policy is one class per resource with one method per action, and every action returns a boolean.',
+}
+
+# Writing policies
+
+A policy is one class per resource with one method per action, and every action returns a boolean.
+
+Extend `Policy<TResource>` once per resource. Its constructor takes the user first and the resource second and keeps them as `this.user` and `this.resource`, which are protected, so code outside the policy cannot reach them through it. An action is a public method that takes no arguments and returns a boolean; `can` and `authorize` accept only those names, so a misspelled action is a compile error.
+
+Decide from data the caller has already loaded. Actions are synchronous on purpose: `can` refuses an `async` action, because its Promise is never exactly `true`. Private helpers and methods that take arguments are fine, but they are not actions.
