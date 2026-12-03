@@ -108,7 +108,7 @@ Who is acting: an id, one role, and the feature flags already resolved for them.
 - `id` and `role` are copied from the data. `flags` is the object you passed, or an empty object when you passed none.
 - `hasRole(...roles)` is true when the user's role is one of `roles`. With no arguments it is false.
 - `isOwner(ownerId)` is true when `ownerId` is the user's id. It is false for `null`, `undefined` and the empty string, so a resource with no owner is never owned by anyone.
-- `hasFlag(name)` is true only when the flag was resolved to exactly `true`. A missing flag, a missing `flags` object, and any other value are false.
+- `hasFlag(name)` is true only when the flag was resolved to exactly `true`. A missing flag, a missing `flags` object, and any other value are false. Only the flags object's own properties count, so a flag it inherits from a prototype is off.
 
 With the default type parameters any role and flag name is accepted. The constructor does not infer the type parameters from its data (that is what `NoInfer` is for), so `new CurrentUser({ id, role: 'member' })` is a `CurrentUser<string, string>` whose `hasRole('admin')` still compiles. To have the names checked, give the type parameters, usually once in a subclass that also adds the fields your policies need:
 

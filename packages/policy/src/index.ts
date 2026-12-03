@@ -27,9 +27,9 @@ export class CurrentUser<TRole extends string = string, TFlag extends string = s
     return !!ownerId && ownerId === this.id
   }
 
-  /** Whether the flag was resolved to exactly `true`. */
+  /** Whether the flag was resolved to exactly `true`. Only the flags object's own properties count. */
   hasFlag(name: TFlag): boolean {
-    return this.flags[name] === true
+    return Object.hasOwn(this.flags, name) && this.flags[name] === true
   }
 }
 

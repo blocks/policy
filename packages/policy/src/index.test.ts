@@ -269,6 +269,21 @@ describe('CurrentUser', () => {
     expect(author.hasFlag('on')).toBe(false)
   })
 
+  test('hasFlag ignores a flag the flags object only inherits', () => {
+    const inherited = Object.create({ beta: true }) as Record<string, boolean>
+    expect(new CurrentUser({ id: 'u4', role: 'member', flags: inherited }).hasFlag('beta')).toBe(false)
+    const polluted = Object.prototype as unknown as Record<string, unknown>
+    polluted.beta = true
+    try {
+      expect(author.hasFlag('beta')).toBe(false)
+      expect(new CurrentUser({ id: 'u5', role: 'member', flags: { other: true } }).hasFlag('beta')).toBe(false)
+    } finally {
+      delete polluted.beta
+    }
+    const bare = Object.assign(Object.create(null), { beta: true }) as Record<string, boolean>
+    expect(new CurrentUser({ id: 'u6', role: 'member', flags: bare }).hasFlag('beta')).toBe(true)
+  })
+
   test('flags defaults to an empty object', () => {
     expect(author.flags).toEqual({})
   })
