@@ -35,7 +35,7 @@ export class CurrentUser<TRole extends string = string, TFlag extends string = s
   readonly role: TRole
   readonly flags: Readonly<Partial<Record<TFlag, boolean>>>
 
-  constructor(data: CurrentUserData<TRole, TFlag>)
+  constructor(data: CurrentUserData<NoInfer<TRole>, NoInfer<TFlag>>)
 
   /** Whether the user's role is one of these. */
   hasRole(...roles: TRole[]): boolean
@@ -69,8 +69,16 @@ export class NotAuthorizedError extends Error {
   /** The policy's class name. */
   readonly policy: string
   readonly action: string
+
+  constructor(policy: string, action: string)
 }
 ```
+
+Settled while building P1, and binding for later rows:
+
+- `CurrentUser`'s constructor takes `NoInfer` data. Without it, `new CurrentUser({ id, role: 'member' })` infers `TRole = 'member'` and `hasRole('admin')` stops compiling, which breaks "with the defaults any string is accepted". The published declarations therefore need TypeScript 5.4 or newer.
+- `can` denies every name found on `Object.prototype`, even one a policy class redefines.
+- `NotAuthorizedError`'s message is `"<Policy> does not allow <action>"`.
 
 The resource comes first in `Policy<TResource, TUser = CurrentUser>` so the common case names only the resource, which is also how mono's policies are already written. The constructor stays `(user, resource)`.
 
