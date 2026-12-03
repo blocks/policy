@@ -22,7 +22,7 @@ export class CurrentUser<TRole extends string = string, TFlag extends string = s
     return roles.includes(this.role)
   }
 
-  /** Whether the user's id is this owner's. Never true for null or undefined. */
+  /** Whether the user's id is this owner's. Never true for null, undefined or the empty string. */
   isOwner(ownerId: string | null | undefined): boolean {
     return !!ownerId && ownerId === this.id
   }
