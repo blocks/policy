@@ -30,7 +30,7 @@ const currentVersion = (): string => JSON.parse(readFileSync(manifestPath, "utf8
 function bump(version: string, kind: string): string {
   const match = /^(\d+)\.(\d+)\.(\d+)(?:-[0-9A-Za-z.-]+)?$/.exec(version);
   if (!match) return fail(`Cannot bump version "${version}"`);
-  const [major, minor, patch] = match.slice(1, 4).map(Number);
+  const [major, minor, patch] = [Number(match[1]), Number(match[2]), Number(match[3])];
   const prerelease = version.includes("-");
   switch (kind) {
     case "patch":

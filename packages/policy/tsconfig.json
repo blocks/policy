@@ -6,5 +6,6 @@
     "noEmit": true,
     "types": ["bun"]
   },
-  "include": ["src"]
+  // The repository's release scripts (scripts/*.ts) are Bun scripts about this package, so they are typechecked here.
+  "include": ["src", "../../scripts"]
 }
