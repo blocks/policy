@@ -8,6 +8,7 @@
     "start": "next start --port 4410",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "bun test ./examples",
+    "check": "bun scripts/check-reference.ts",
     "e2e": "playwright test"
   },
   "dependencies": {
