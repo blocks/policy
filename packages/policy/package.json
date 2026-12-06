@@ -1,6 +1,6 @@
 {
   "name": "@blocks/policy",
-  "version": "0.0.0",
+  "version": "0.0.1",
   "description": "Authorization in plain classes: one class per resource, one method per action, every method returns a boolean.",
   "license": "MIT",
   "type": "module",
