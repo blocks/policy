@@ -54,17 +54,14 @@ This is logic, not UI, so the rule differs from the design system: `bun test` fo
 
 ## Releasing
 
-`make release [patch|minor|major]` (patch by default) publishes `@blocks/policy` from a clean, up-to-date `main`. Before running it, describe the changes under `## Unreleased` in `packages/policy/CHANGELOG.md` and commit them. It then runs, stopping at the first failure:
+Release `@blocks/policy` in three steps from a clean, up-to-date `main`. Before releasing, describe the changes under `## Unreleased` in `packages/policy/CHANGELOG.md` and commit them.
 
-1. `release-preflight`: on `main`, clean tree, not behind `origin/main`, logged in to npm, changelog notes present, tag not taken.
-2. `release-version`: bumps `packages/policy/package.json`, renames `## Unreleased` to the version, refreshes `bun.lock`, and commits `Release @blocks/policy X.Y.Z`.
-3. `release-verify`: `bun run verify` on that commit.
-4. `release-pack`: `bun run pack`, checks `.pack/pack.json` came from that clean commit, and tags `vX.Y.Z` with the tarball's SHA-256.
-5. `release-push`: pushes the commit and the tag to `origin` atomically.
-6. `release-publish`: `npm publish` of that tarball with `--access public`. Pass `OTP=123456` for two-factor auth; if it fails after the push, fix the cause and run `make release-publish`.
+1. `make verify` runs `bun run verify`, the full shipping gate.
+2. `make release [patch|minor|major]` (patch by default) assumes that passed and doesn't rerun it. Locally, it checks the branch, tree, changelog notes and tag; bumps `packages/policy/package.json`, renames `## Unreleased` to the version, refreshes `bun.lock` and commits `Release @blocks/policy X.Y.Z`; then runs `bun run pack` on that commit and tags `vX.Y.Z` with the tarball's SHA-256 and Git SHA. Nothing leaves the machine.
+3. `make publish` checks the npm login, that the tag and packed tarball match `HEAD` and that the version isn't on npm yet; pushes the commit and tag to `main` atomically; and runs `npm publish` on that tarball with `--access public`. Pass `OTP=123456` for two-factor auth. If publishing fails after the push, fix the cause and run `make publish` again.
 
-`make -n release` prints the steps without running them. The `Makefile` header has the details. Only the owner runs a release.
+The `Makefile` header has the details. The `release` skill (`.agents/skills/release/SKILL.md`) runs the first two steps and hands the owner `make publish` with their OTP. Only the owner publishes.
 
 ## Shipping loop
 
-Commit locally in small, plainly described commits and push nothing unless the owner asks: no remote, no `npm publish`, no deploy. Run `bun run verify` before calling work done. Keep `README.md` at the root to one line.
+Commit locally in small, plainly described commits and push nothing unless the owner asks: no `npm publish`, no deploy. Run `bun run verify` before calling work done. Keep `README.md` at the root to one line.
