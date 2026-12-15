@@ -1,1 +1,1 @@
-# Blocks Policy
+packages/policy/README.md
